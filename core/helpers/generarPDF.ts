@@ -631,6 +631,20 @@ export function buildComandaHtml(data: ComandaData): string {
       )
     : "";
 
+  const fotos = data.fotosReferencia ?? [];
+  const fotosHtml = fotos.length
+    ? sec(
+        "📷",
+        "Fotos de referencia",
+        `<div style="display:flex;gap:12px;padding:12px 16px;">${fotos
+          .map(
+            (url) =>
+              `<img src="${url}" crossorigin="anonymous" style="width:48%;max-height:260px;object-fit:contain;border-radius:8px;background:#fff;" />`,
+          )
+          .join("")}</div>`,
+      )
+    : "";
+
   const body = `
     ${infoStrip(
       data.numero,
@@ -641,6 +655,7 @@ export function buildComandaHtml(data: ComandaData): string {
       data.esPrueba ? { fechaRealizacion: data.fechaRealizacion ?? null } : undefined,
     )}
     ${notasHtml}
+    ${fotosHtml}
     ${sec(
       "📋",
       "Resumen del Pedido",

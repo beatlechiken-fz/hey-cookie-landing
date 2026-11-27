@@ -43,6 +43,8 @@ export interface ComandaData {
   horaEntrega: string | null;
   createdAt: string;
   notas: string | null;
+  /** Fotos de ejemplo/referencia de la orden (vacío si no se agregaron). */
+  fotosReferencia: string[];
   items: ItemComanda[];
   /** Prueba interna (status "test"): la comanda se titula distinto y lleva fecha de realización. */
   esPrueba?: boolean;
@@ -323,6 +325,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       horaEntrega: orden.hora_entrega ? String(orden.hora_entrega).slice(0, 5) : null,
       createdAt: orden.created_at,
       notas: orden.notas ?? null,
+      fotosReferencia: Array.isArray(orden.fotos_referencia) ? orden.fotos_referencia : [],
       items: comandaItems,
       esPrueba: orden.status === "test",
       fechaRealizacion: orden.fecha_realizacion ?? null,

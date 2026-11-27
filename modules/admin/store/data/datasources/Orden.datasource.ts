@@ -12,7 +12,7 @@ import type {
   UpdateOrdenItemDTO,
   AddOrdenItemDTO,
 } from "../../domain/entities/Orden.entity";
-import { ORDEN_STATUS_EN_CURSO } from "../../domain/entities/Orden.entity";
+import { ORDEN_STATUS_EN_CURSO, ORDEN_MAX_FOTOS } from "../../domain/entities/Orden.entity";
 
 const TABLE = "ordenes";
 const TABLE_ITEMS = "orden_items";
@@ -37,6 +37,15 @@ function toItemEntity(row: any): OrdenItem {
 function cleanObs(v: string | null | undefined): string | null {
   const t = v?.trim();
   return t ? t : null;
+}
+
+/** Solo URLs http(s) no vacías, sin duplicados, máximo ORDEN_MAX_FOTOS. */
+function limpiarFotos(fotos: unknown): string[] {
+  if (!Array.isArray(fotos)) return [];
+  const urls = fotos.filter(
+    (f): f is string => typeof f === "string" && /^https?:\/\//.test(f.trim()),
+  );
+  return [...new Set(urls.map((u) => u.trim()))].slice(0, ORDEN_MAX_FOTOS);
 }
 
 function toCuponEntity(row: any): OrdenCuponAplicado {
@@ -70,6 +79,7 @@ function toEntity(
     horaEntrega: row.hora_entrega ? String(row.hora_entrega).slice(0, 5) : null,
     fechaRealizacion: row.fecha_realizacion ?? null,
     direccionEntrega: row.direccion_entrega ?? null,
+    fotosReferencia: Array.isArray(row.fotos_referencia) ? row.fotos_referencia : [],
     items,
     cupones,
     descontarInventario: row.descontar_inventario ?? false,
@@ -204,6 +214,7 @@ export class OrdenSupabaseDatasource {
         fecha_entrega: dto.fechaEntrega ?? null,
         hora_entrega: dto.horaEntrega ?? null,
         ...(dto.direccionEntrega ? { direccion_entrega: dto.direccionEntrega } : {}),
+        fotos_referencia: limpiarFotos(dto.fotosReferencia),
         descontar_inventario:
           dto.status === "en_proceso" ? (dto.descontarInventario ?? false) : false,
       })

@@ -177,6 +177,33 @@ export function ComandaModal({ ordenId, open, onClose }: Props) {
                   </div>
                 )}
 
+                {data && data.fotosReferencia?.length > 0 && (
+                  <div className="mb-4 rounded-xl border border-hc-line bg-white px-4 py-3">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-hc-soft">
+                      Fotos de referencia
+                    </p>
+                    <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {data.fotosReferencia.map((url, i) => (
+                        <a
+                          key={url}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block overflow-hidden rounded-lg border border-hc-line bg-hc-hover"
+                          title="Abrir en tamaño completo"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={url}
+                            alt={`Foto de referencia ${i + 1}`}
+                            className="h-64 w-full object-contain"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {data && data.items.length === 0 && (
                   <p className="py-16 text-center text-sm text-hc-muted">Esta orden no tiene productos.</p>
                 )}

@@ -44,6 +44,9 @@ export interface OrdenCuponAplicado {
   montoDescontado: number;
 }
 
+/** Máximo de fotos de referencia por orden/cotización. */
+export const ORDEN_MAX_FOTOS = 2;
+
 export interface Orden {
   id: string;
   numero: number;
@@ -62,6 +65,8 @@ export interface Orden {
   /** Solo pruebas (status "test"): día en que se realiza, "YYYY-MM-DD". */
   fechaRealizacion: string | null;
   direccionEntrega: string | null;
+  /** Fotos de ejemplo/referencia del postre (URLs públicas, máx. ORDEN_MAX_FOTOS). */
+  fotosReferencia: string[];
   items: OrdenItem[];
   cupones: OrdenCuponAplicado[];
   /** Intención: si al pasar a "en_proceso" debe restar del inventario los productos con stock. */
@@ -83,6 +88,8 @@ export interface CreateOrdenDTO {
   fechaEntrega?: string | null;
   horaEntrega?: string | null;
   direccionEntrega?: string | null;
+  /** Fotos de ejemplo/referencia (URLs ya subidas), máx. ORDEN_MAX_FOTOS. */
+  fotosReferencia?: string[];
   /** Solo aplica si status = "en_proceso" — en cotización nunca se descuenta. */
   descontarInventario?: boolean;
 }

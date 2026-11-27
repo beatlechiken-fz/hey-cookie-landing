@@ -13,6 +13,7 @@ import { ProductoConfiguradorModal } from "./ProductoConfiguradorModal";
 import { ProductoPickerModal } from "./ProductoPickerModal";
 import { EVENTO_ORDEN_CREADA, useCartDrawerAdmin } from "../hooks/useCartDrawerAdmin";
 import { AgregarItemCustomModal, type AddItemPayload } from "./AgregarItemCustomModal";
+import { FotosReferenciaInput } from "./FotosReferenciaInput";
 import type {
   CreateOrdenDTO,
   OrdenItem,
@@ -166,6 +167,10 @@ export function CartDrawer({ open, onClose }: Props) {
   const [fechaEntrega, setFechaEntrega] = useState<string>("");
   const [horaEntrega, setHoraEntrega] = useState<string>("");
   const [notas, setNotas] = useState<string>("");
+  // Fotos ya subidas: se conservan al cerrar el drawer (p. ej. al editar un
+  // producto) y se limpian solo al generar la orden/cotización.
+  const [fotos, setFotos] = useState<string[]>([]);
+  const [subiendoFotos, setSubiendoFotos] = useState(false);
   const [incluirEnvio, setIncluirEnvio] = useState(false);
   const [descontarInv, setDescontarInv] = useState(true);
   const tieneProductosInventariables = items.some(
@@ -304,6 +309,7 @@ export function CartDrawer({ open, onClose }: Props) {
         fechaEntrega: fechaEntrega || null,
         horaEntrega: fechaEntrega ? horaEntrega || null : null,
         notas: notas.trim() || null,
+        fotosReferencia: fotos,
         descontarInventario: status === "en_proceso" ? descontarInv : undefined,
         items: buildOrdenItems(),
         cupones: cupones.map((c) => ({
@@ -330,6 +336,7 @@ export function CartDrawer({ open, onClose }: Props) {
           : `Orden #${orden.numero} generada — descargando PDF…`,
       );
       clearCart();
+      setFotos([]);
       setTimeout(() => {
         setSuccessMsg(null);
         onClose();
@@ -636,6 +643,13 @@ export function CartDrawer({ open, onClose }: Props) {
                   className="w-full px-3 py-2 rounded-lg border border-hc-line-strong bg-white text-sm text-hc-ink resize-none focus:outline-none focus:border-hc-rose focus:ring-4 focus:ring-hc-rose/10 transition"
                 />
               </div>
+
+              {/* Fotos de ejemplo / referencia — se ven en la comanda */}
+              <FotosReferenciaInput
+                fotos={fotos}
+                onChange={setFotos}
+                onSubiendoChange={setSubiendoFotos}
+              />
 
               {/* Descontar inventario — solo importa si se genera como orden (en_proceso) */}
               {tieneProductosInventariables && (
@@ -1035,14 +1049,14 @@ export function CartDrawer({ open, onClose }: Props) {
                 <div className="flex gap-3">
                   <button
                     onClick={() => handleGenerar("cotizacion")}
-                    disabled={creating}
+                    disabled={creating || subiendoFotos}
                     className="flex-1 py-2.5 rounded-xl border border-hc-rose text-hc-rose text-sm font-bold hover:bg-hc-hover disabled:opacity-50 transition"
                   >
                     {creating ? "Generando…" : "Generar cotización"}
                   </button>
                   <button
                     onClick={() => handleGenerar("en_proceso")}
-                    disabled={creating}
+                    disabled={creating || subiendoFotos}
                     className="flex-1 py-2.5 rounded-xl bg-hc-rose text-white text-sm font-bold hover:bg-hc-rose-hover disabled:opacity-50 transition"
                   >
                     {creating ? "Generando…" : "Generar orden"}
