@@ -2,18 +2,16 @@
 // src/modules/admin/productos/presentation/components/ProductoEditorModal.tsx
 
 import { PanelTabs } from "@/core/components/panel-shell/PanelTabs";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type {
   Producto,
   CreateProductoDTO,
   LineaProducto,
   ColeccionProducto,
-  IngredienteBaseItem,
   TamanoFijo,
 } from "../../domain/entities/Producto.entity";
 import { COLECCIONES } from "../../domain/entities/Producto.entity";
-import type { Ingrediente } from "@/modules/admin/raws/domain/entities/Ingrediente.entity";
 import { usePastelConfigCatalogo } from "@/modules/admin/store/presentation/hooks/usePastelConfig";
 import {
   normalizeOpciones,
@@ -24,20 +22,20 @@ import {
   type CoberturaFieldItem,
 } from "./configurador/MultiCoberturaField";
 import {
+  RecetaBaseEditor,
+  RECETA_VACIA,
+  ingredientesDesdeReceta,
+  recetaDesdeIngredientes,
+  validarReceta,
+  type RecetaForm,
+} from "./RecetaBaseEditor";
+import {
   DIAS_SEMANA,
   parsePromo,
   promoEtiqueta,
 } from "../../domain/entities/Promocion.entity";
 
 // ── Internal types ────────────────────────────────────────────────────────────
-
-interface IngLineaRow {
-  ingredienteId: string;
-  cantidad: number;
-  _nombre: string;
-  _unidad: string;
-  _costoUnidad: number;
-}
 
 interface TamanoRow {
   id: string;
@@ -128,12 +126,8 @@ export function ProductoEditorModal({
   const [promoPrecio, setPromoPrecio] = useState<number | "">("");
   const [promoDias, setPromoDias] = useState<number[]>([]);
 
-  // Ingredientes
-  const [lineas, setLineas] = useState<IngLineaRow[]>([]);
-  const [ingSearch, setIngSearch] = useState("");
-  const [ingResults, setIngResults] = useState<Ingrediente[]>([]);
-  const [ingLoading, setIngLoading] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
+  // Receta base (ingredientes, opcionalmente separados en bloques)
+  const [receta, setReceta] = useState<RecetaForm>(RECETA_VACIA);
 
   // Opciones default
   const [defCoberturas, setDefCoberturas] = useState<CoberturaFieldItem[]>([]);
@@ -175,15 +169,7 @@ export function ProductoEditorModal({
       setPromoCantidad(producto.promo?.cantidad ?? 2);
       setPromoPrecio(producto.promo?.precio ?? "");
       setPromoDias(producto.promo?.dias ?? []);
-      setLineas(
-        producto.ingredientesBase.map((ing) => ({
-          ingredienteId: ing.ingredienteId,
-          cantidad: ing.cantidad,
-          _nombre: ing.nombre,
-          _unidad: ing.unidad,
-          _costoUnidad: ing.costoUnidadMinima,
-        })),
-      );
+      setReceta(recetaDesdeIngredientes(producto.ingredientesBase));
       if (producto.tamanosFijos.length > 0) {
         setTipoTamano("fijos");
         setTamanos(
@@ -244,7 +230,7 @@ export function ProductoEditorModal({
       setPromoCantidad(2);
       setPromoPrecio("");
       setPromoDias([]);
-      setLineas([]);
+      setReceta(RECETA_VACIA);
       setDefCoberturas([]);
       setDefRellenos([]);
       setDefJarabeId(null);
@@ -255,64 +241,7 @@ export function ProductoEditorModal({
     }
     setError(null);
     setTab("info");
-    setIngSearch("");
-    setIngResults([]);
-    setShowDropdown(false);
   }, [open, producto]);
-
-  // ── Debounced ingredient search ───────────────────────────────────────────
-  useEffect(() => {
-    if (ingSearch.length < 2) {
-      setIngResults([]);
-      setShowDropdown(false);
-      return;
-    }
-    const t = setTimeout(async () => {
-      setIngLoading(true);
-      try {
-        const res = await fetch(
-          `/api/admin/ingredientes?search=${encodeURIComponent(ingSearch)}&pageSize=8`,
-        );
-        const data = await res.json();
-        setIngResults(data.data ?? []);
-        setShowDropdown(true);
-      } finally {
-        setIngLoading(false);
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [ingSearch]);
-
-  // ── Ingredient handlers ───────────────────────────────────────────────────
-  const addIngrediente = useCallback((ing: Ingrediente) => {
-    setLineas((prev) => {
-      if (prev.some((l) => l.ingredienteId === ing.id)) return prev;
-      return [
-        ...prev,
-        {
-          ingredienteId: ing.id,
-          cantidad: 0,
-          _nombre: ing.nombre,
-          _unidad: ing.unidadBase,
-          _costoUnidad: ing.costoUnidadMinima ?? 0,
-        },
-      ];
-    });
-    setIngSearch("");
-    setIngResults([]);
-    setShowDropdown(false);
-  }, []);
-
-  const removeLinea = (id: string) =>
-    setLineas((p) => p.filter((l) => l.ingredienteId !== id));
-  const updateCantidad = (id: string, val: number) =>
-    setLineas((p) =>
-      p.map((l) => (l.ingredienteId === id ? { ...l, cantidad: val } : l)),
-    );
-  const costoTotal = lineas.reduce(
-    (s, l) => s + l.cantidad * l._costoUnidad,
-    0,
-  );
 
   // ── Tamaño handlers ───────────────────────────────────────────────────────
   const addTamano = () =>
@@ -383,8 +312,9 @@ export function ProductoEditorModal({
       setTab("info");
       return;
     }
-    if (lineas.some((l) => !l.ingredienteId || l.cantidad <= 0)) {
-      setError("Todos los ingredientes deben tener cantidad mayor a 0");
+    const errorReceta = validarReceta(receta);
+    if (errorReceta) {
+      setError(errorReceta);
       setTab("receta");
       return;
     }
@@ -409,18 +339,7 @@ export function ProductoEditorModal({
         imagenUrl,
         linea,
         elaboracion: elaboracion.trim() || null,
-        ingredientesBase: lineas
-          .filter((l) => l.cantidad > 0)
-          .map(
-            (l) =>
-              ({
-                ingredienteId: l.ingredienteId,
-                nombre: l._nombre,
-                cantidad: l.cantidad,
-                unidad: l._unidad as any,
-                costoUnidadMinima: l._costoUnidad,
-              }) as IngredienteBaseItem,
-          ),
+        ingredientesBase: ingredientesDesdeReceta(receta),
         opcionesDefault: {
           coberturas: defCoberturas
             .filter((c) => c.id)
@@ -821,155 +740,7 @@ export function ProductoEditorModal({
 
                 {/* ── RECETA BASE ──────────────────────────────────────── */}
                 {tab === "receta" && (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <label className={labelCls}>Ingredientes</label>
-                      <span className="text-[11px] text-hc-muted">
-                        {lineas.length} agregado{lineas.length !== 1 ? "s" : ""}{" "}
-                        · costo ${costoTotal.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <input
-                        className={inputCls + " pr-9"}
-                        value={ingSearch}
-                        onChange={(e) => setIngSearch(e.target.value)}
-                        placeholder="Buscar y agregar ingrediente…"
-                      />
-                      {ingLoading ? (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-hc-rose border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-hc-soft pointer-events-none"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        >
-                          <circle cx="11" cy="11" r="8" />
-                          <path d="m21 21-4.35-4.35" />
-                        </svg>
-                      )}
-                      {showDropdown && ingResults.length > 0 && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-hc-line rounded-xl shadow-lg z-10 overflow-hidden">
-                          {ingResults.map((ing) => (
-                            <button
-                              key={ing.id}
-                              type="button"
-                              onClick={() => addIngrediente(ing)}
-                              disabled={lineas.some(
-                                (l) => l.ingredienteId === ing.id,
-                              )}
-                              className="w-full flex items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-hc-hover disabled:opacity-40 transition border-b border-hc-line last:border-0"
-                            >
-                              <span className="text-hc-ink font-medium">
-                                {ing.nombre}
-                              </span>
-                              <span className="text-[11px] text-hc-muted">
-                                ${ing.costoUnidadMinima?.toFixed(4)} /{" "}
-                                {ing.unidadBase}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    {lineas.length > 0 && (
-                      <div className="rounded-xl border border-hc-line overflow-hidden">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="bg-hc-hover border-b border-hc-line">
-                              <th className="px-3 py-2 text-left text-[10px] font-semibold text-hc-muted uppercase">
-                                Ingrediente
-                              </th>
-                              <th className="px-3 py-2 text-center text-[10px] font-semibold text-hc-muted uppercase">
-                                Cantidad
-                              </th>
-                              <th className="px-3 py-2 text-right text-[10px] font-semibold text-hc-muted uppercase">
-                                Costo
-                              </th>
-                              <th className="px-3 py-2 w-8" />
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-hc-line">
-                            {lineas.map((l) => (
-                              <tr key={l.ingredienteId}>
-                                <td className="px-3 py-2">
-                                  <p className="font-medium text-hc-ink text-[13px]">
-                                    {l._nombre}
-                                  </p>
-                                  <p className="text-[11px] text-hc-muted">
-                                    ${l._costoUnidad.toFixed(4)}/{l._unidad}
-                                  </p>
-                                </td>
-                                <td className="px-3 py-2">
-                                  <div className="flex items-center gap-1 justify-center">
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="any"
-                                      value={l.cantidad || ""}
-                                      onChange={(e) =>
-                                        updateCantidad(
-                                          l.ingredienteId,
-                                          Number(e.target.value),
-                                        )
-                                      }
-                                      className="w-20 text-center px-2 py-1 rounded-lg border border-hc-line-strong text-sm focus:outline-none focus:border-hc-rose transition"
-                                    />
-                                    <span className="text-[11px] text-hc-muted">
-                                      {l._unidad}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="px-3 py-2 text-right font-medium text-hc-soft text-[13px]">
-                                  ${(l.cantidad * l._costoUnidad).toFixed(2)}
-                                </td>
-                                <td className="px-3 py-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => removeLinea(l.ingredienteId)}
-                                    className="p-1 rounded-lg hover:bg-red-50 text-hc-soft hover:text-red-500 transition"
-                                  >
-                                    <svg
-                                      viewBox="0 0 24 24"
-                                      className="w-3.5 h-3.5"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                    >
-                                      <path d="M18 6L6 18M6 6l12 12" />
-                                    </svg>
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                          <tfoot>
-                            <tr className="bg-hc-hover border-t border-hc-line">
-                              <td
-                                colSpan={2}
-                                className="px-3 py-2 text-right text-[11px] font-semibold text-hc-muted uppercase"
-                              >
-                                Total
-                              </td>
-                              <td className="px-3 py-2 text-right font-bold text-hc-rose text-base">
-                                ${costoTotal.toFixed(2)}
-                              </td>
-                              <td />
-                            </tr>
-                          </tfoot>
-                        </table>
-                      </div>
-                    )}
-                    {lineas.length === 0 && (
-                      <div className="rounded-xl border border-dashed border-hc-line-strong py-8 text-center text-hc-soft text-sm">
-                        Escribe en el buscador para agregar ingredientes
-                      </div>
-                    )}
-                  </div>
+                  <RecetaBaseEditor receta={receta} onChange={setReceta} />
                 )}
 
                 {/* ── TAMAÑOS ──────────────────────────────────────────── */}

@@ -1,8 +1,9 @@
 // src/modules/admin/pdf/generarPdf.ts
 
 import type { Orden } from "@/modules/admin/store/domain/entities/Orden.entity";
-import type { ComandaData } from "@/app/api/admin/ordenes/[id]/comanda/route";
+import type { ComandaData, ItemComanda } from "@/app/api/admin/ordenes/[id]/comanda/route";
 import { normalizeOpciones } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
+import { agruparPorBloque } from "@/modules/admin/store/domain/entities/Producto.entity";
 import { formatFechaCalendario } from "@/core/helpers/calendario";
 
 const LOGO_B64 =
@@ -525,19 +526,24 @@ export async function buildCotizacionHtml(orden: Orden, costoEnvio?: number): Pr
 
 // ── Comanda: tabla de ingredientes ────────────────────────────────────────────
 function ingTable(
-  ings: { nombre: string; cantidad: number; unidad: string }[],
+  ings: { nombre: string; cantidad: number; unidad: string; bloque?: string | null }[],
 ): string {
   if (!ings.length)
     return `<div style="padding:12px 16px;font-size:13px;color:${C.muted};font-style:italic;">Sin ingredientes registrados.</div>`;
-  const rows = ings
-    .map(
-      (ing) => `<tr>
+  const fila = (ing: (typeof ings)[number]) => `<tr>
     <td>${ing.nombre}</td>
     <td class="right">
       <strong>${ing.cantidad % 1 === 0 ? ing.cantidad : ing.cantidad.toFixed(2)}</strong>
       <span style="color:${C.muted};font-size:11px;font-weight:400;margin-left:3px;">${ing.unidad}</span>
     </td>
-  </tr>`,
+  </tr>`;
+  // Receta con bloques (subproductos): cada uno lleva su renglón de título.
+  const rows = agruparPorBloque(ings)
+    .map(
+      ({ bloque, ingredientes }) =>
+        (bloque
+          ? `<tr><td colspan="2" style="background:${C.coffeLight};color:${C.coffeeDark};font-weight:800;">${bloque}</td></tr>`
+          : "") + ingredientes.map(fila).join(""),
     )
     .join("");
   return `<table>
@@ -557,6 +563,22 @@ function procBlock(texto: string | null | undefined): string {
 function notaBlock(nota: string | null | undefined): string {
   if (!nota) return "";
   return `<div style="padding:8px 14px;font-size:12px;color:#7a5c30;background:${C.coffeLight};border-bottom:1px solid #e0cfc0;font-style:italic;">📌 ${nota}</div>`;
+}
+
+/**
+ * Medida y factores de un producto de la comanda, ej. ["3 L", "receta ×1.5"].
+ * El factor de opciones solo se muestra si es distinto al de la receta.
+ */
+export function detallesMedidaComanda(item: ItemComanda): string[] {
+  const iguales = item.factorOpciones === item.factorVolumen;
+  return [
+    item.diametroCm ? `⌀ ${item.diametroCm} cm` : null,
+    item.tamano,
+    item.factorVolumen !== 1
+      ? `${iguales ? "factor" : "receta"} ×${item.factorVolumen}`
+      : null,
+    iguales ? null : `opciones ×${item.factorOpciones}`,
+  ].filter((d): d is string => !!d);
 }
 
 // ── BUILD Comanda ─────────────────────────────────────────────────────────────
@@ -615,7 +637,7 @@ export function buildComandaHtml(data: ComandaData): string {
         <div style="font-weight:800;font-size:15px;color:${C.white};">🍰 ${item.nombre}</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.6);">
           ${item.cantidad} unidad${item.cantidad !== 1 ? "es" : ""}
-          ${item.diametroCm ? ` · ⌀ ${item.diametroCm}cm · factor ${item.factorVolumen?.toFixed(3)}` : ""}
+          ${detallesMedidaComanda(item).map((d) => ` · ${d}`).join("")}
         </div>
       </div>
       ${seccionesHtml}

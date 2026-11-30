@@ -11,6 +11,7 @@ import {
 } from "@/modules/admin/store/domain/usecases/CalcularCostosDesgloce.usecase";
 import {
   getTamanoPredeterminado,
+  type IngredienteBaseItem,
   type Producto,
   type ProductoOpciones,
   type TamanoFijo,
@@ -22,6 +23,61 @@ export interface ProductoConfiguracion {
   tamanoFijoId?: string | null;
   cantidad: number;
 }
+
+/**
+ * Factores con los que se escala un producto según la medida o el tamaño
+ * elegido. Es la única fuente para el costo y para la comanda: si cada uno los
+ * calculara por su lado, se cobraría una cantidad y se produciría otra.
+ */
+export function resolverFactoresProducto(
+  producto: Pick<
+    Producto,
+    | "ingredientesBase"
+    | "medidaBaseCm"
+    | "permiteMedidaPersonalizada"
+    | "tamanosFijos"
+    | "factorOpciones"
+  >,
+  config: Pick<ProductoConfiguracion, "diametroCm" | "tamanoFijoId">,
+): {
+  factorBase: number;
+  factorOpciones: number;
+  /** Solo si el producto tiene tamaños fijos. */
+  tamanoFijo: TamanoFijo | undefined;
+  /** Receta a escalar con factorBase. */
+  receta: IngredienteBaseItem[];
+} {
+  const tamanoFijo =
+    producto.tamanosFijos.find((t) => t.id === config.tamanoFijoId) ??
+    getTamanoPredeterminado(producto);
+
+  if (producto.permiteMedidaPersonalizada && producto.medidaBaseCm) {
+    const factor = calcularFactorVolumenRelativo(
+      config.diametroCm ?? producto.medidaBaseCm,
+      producto.medidaBaseCm,
+    );
+    return {
+      factorBase: factor,
+      factorOpciones: factor, // opciones y receta escalan igual
+      tamanoFijo,
+      receta: producto.ingredientesBase,
+    };
+  }
+  return {
+    factorBase: tamanoFijo?.factorCosto ?? 1,
+    factorOpciones: tamanoFijo?.factorOpciones ?? producto.factorOpciones ?? 1,
+    tamanoFijo,
+    receta: tamanoFijo?.ingredientesOverride ?? producto.ingredientesBase,
+  };
+}
+
+/**
+ * Antepone el bloque de la receta al detalle de la línea. Va en el detalle y no
+ * en el concepto porque el desglose del cliente agrupa por prefijo del concepto
+ * ("Relleno:", "Cobertura:"…) y un bloque podría llamarse igual.
+ */
+const conBloque = (ing: IngredienteBaseItem, detalle: string) =>
+  ing.bloque ? `${ing.bloque} · ${detalle}` : detalle;
 
 /**
  * Calcula el desglose de costos para un producto del catálogo.
@@ -51,59 +107,35 @@ export function calcularCostoProducto(
   config: ProductoConfiguracion,
   catalogo: PastelConfigCatalogo,
 ): PastelCostoDesglose {
-  let factorBase = 1;
-  let factorOpciones = 1;
+  const { factorBase, factorOpciones, tamanoFijo, receta } =
+    resolverFactoresProducto(producto, config);
   let detalleFactor = "Tamaño único";
   let baseItems: BaseEstructuralItem[] = [];
-
-  const tamanoFijo: TamanoFijo | undefined =
-    producto.tamanosFijos.length > 0
-      ? (producto.tamanosFijos.find((t) => t.id === config.tamanoFijoId) ??
-        getTamanoPredeterminado(producto))
-      : undefined;
 
   if (producto.permiteMedidaPersonalizada && producto.medidaBaseCm) {
     // ── Personalizable: ambos factores proporcionales al diámetro ──────────
     const diametroCm = config.diametroCm ?? producto.medidaBaseCm;
-    factorBase = calcularFactorVolumenRelativo(
-      diametroCm,
-      producto.medidaBaseCm,
-    );
-    factorOpciones = factorBase; // opciones y receta escalan igual
     detalleFactor = `Factor ${factorBase.toFixed(4)} (${diametroCm}cm / ${producto.medidaBaseCm}cm base)`;
 
     baseItems = producto.ingredientesBase.map((ing) => ({
       concepto: ing.nombre,
       costoBase: ing.cantidad * ing.costoUnidadMinima,
-      detalle: `${ing.cantidad}${ing.unidad} a ${producto.medidaBaseCm}cm`,
+      detalle: conBloque(ing, `${ing.cantidad}${ing.unidad} a ${producto.medidaBaseCm}cm`),
     }));
   } else if (tamanoFijo) {
     // ── Tamaño fijo (Panna Cotta vaso grande/chico, etc.) ──────────────────
-    factorBase = tamanoFijo.factorCosto; // escala la receta base
-    factorOpciones =
-      tamanoFijo.factorOpciones ?? // escala las opciones del catálogo
-      producto.factorOpciones ??
-      1;
     detalleFactor =
       `Tamaño: ${tamanoFijo.nombre}` +
       (factorOpciones !== 1 ? ` · opciones ×${factorOpciones.toFixed(4)}` : "");
 
-    const recetaItems =
-      tamanoFijo.ingredientesOverride ?? producto.ingredientesBase;
-    // Con ingredientesOverride el factorCosto ya no aplica (receta propia)
-    const fc = tamanoFijo.ingredientesOverride ? 1 : 1; // factorBase se aplica en calcularCostoDesglose
-    baseItems = recetaItems.map((ing) => ({
+    // factorBase se aplica en calcularCostoDesglose
+    baseItems = receta.map((ing) => ({
       concepto: `${ing.nombre} (${tamanoFijo.nombre})`,
-      costoBase:
-        ing.cantidad *
-        ing.costoUnidadMinima *
-        (tamanoFijo.ingredientesOverride ? 1 : 1),
-      detalle: detalleFactor,
+      costoBase: ing.cantidad * ing.costoUnidadMinima,
+      detalle: conBloque(ing, detalleFactor),
     }));
   } else {
     // ── Tamaño único sin variantes (muffins, crème brûlée, pavlovas, etc.) ─
-    factorBase = 1;
-    factorOpciones = producto.factorOpciones ?? 1;
     detalleFactor =
       factorOpciones !== 1
         ? `Opciones escaladas ×${factorOpciones.toFixed(4)} (porción individual)`
@@ -112,7 +144,7 @@ export function calcularCostoProducto(
     baseItems = producto.ingredientesBase.map((ing) => ({
       concepto: ing.nombre,
       costoBase: ing.cantidad * ing.costoUnidadMinima,
-      detalle: `${ing.cantidad}${ing.unidad}`,
+      detalle: conBloque(ing, `${ing.cantidad}${ing.unidad}`),
     }));
   }
 

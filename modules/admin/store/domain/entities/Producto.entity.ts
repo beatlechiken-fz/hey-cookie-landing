@@ -25,6 +25,28 @@ export interface IngredienteBaseItem {
   cantidad: number; // a medida_base_cm (o tamaño único)
   unidad: "gr" | "ml" | "pieza" | "piezas";
   costoUnidadMinima: number; // costo por gr/ml/pieza, snapshot al momento de crear el producto
+  /**
+   * Bloque (subproducto) al que pertenece dentro de la receta, ej. "Gelatina de
+   * leche". Vacío = receta sin bloques. Solo organiza: no cambia el costo.
+   */
+  bloque?: string | null;
+}
+
+/**
+ * Agrupa los ingredientes de una receta por bloque, en el orden en que aparece
+ * cada uno. Los que no tienen bloque quedan en un grupo con bloque null.
+ */
+export function agruparPorBloque<T extends { bloque?: string | null }>(
+  ingredientes: T[],
+): { bloque: string | null; ingredientes: T[] }[] {
+  const grupos = new Map<string | null, T[]>();
+  for (const ing of ingredientes) {
+    const bloque = ing.bloque?.trim() || null;
+    const grupo = grupos.get(bloque);
+    if (grupo) grupo.push(ing);
+    else grupos.set(bloque, [ing]);
+  }
+  return [...grupos].map(([bloque, items]) => ({ bloque, ingredientes: items }));
 }
 
 /**

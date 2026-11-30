@@ -36,22 +36,23 @@ export interface RecetaLinea {
 
 /**
  * Suma las recetas (cada una multiplicada por su factor) en una sola lista de
- * ingredientes base, combinando el mismo ingrediente.
+ * ingredientes base, combinando el mismo ingrediente dentro de cada bloque.
  */
 function sumarRecetas(
-  recetas: { lineas: RecetaLinea[]; factor: number }[],
+  recetas: { lineas: RecetaLinea[]; factor: number; bloque?: string }[],
 ): IngredienteBaseItem[] {
   const map = new Map<string, IngredienteBaseItem>();
-  for (const { lineas, factor } of recetas) {
+  for (const { lineas, factor, bloque } of recetas) {
     if (factor <= 0) continue;
     for (const l of lineas) {
       const cantidad = l.cantidad * factor;
-      const prev = map.get(l.ingredienteId);
+      const key = `${bloque ?? ""}|${l.ingredienteId}`;
+      const prev = map.get(key);
       if (prev) {
         prev.cantidad += cantidad;
         continue;
       }
-      map.set(l.ingredienteId, {
+      map.set(key, {
         ingredienteId: l.ingredienteId,
         nombre: l.ingredienteNombre,
         cantidad,
@@ -60,6 +61,7 @@ function sumarRecetas(
           l.cantidad > 0 && l.costoCalculado != null
             ? l.costoCalculado / l.cantidad
             : 0,
+        ...(bloque ? { bloque } : {}),
       });
     }
   }
@@ -104,13 +106,13 @@ export function productoDesdePastel(
 
 /**
  * Gelatina personalizada → producto de tamaño único: la receta base son las
- * bases de gelatina × litros, y las opciones escalan con el mismo factor que
+ * bases de gelatina × litros (un bloque por base si son varias), y las opciones escalan con el mismo factor que
  * usa el cotizador (litros × FACTOR_GELATINA_POR_LITRO).
  * Transfer y blonda se vuelven un topping con cantidad fija y un empaque.
  */
 export function productoDesdeGelatina(
   config: GelatinaCotizadorConfig,
-  bases: { lineas: RecetaLinea[]; litros: number }[],
+  bases: { nombre: string; lineas: RecetaLinea[]; litros: number }[],
   catalogo: PastelConfigCatalogo,
   nombre: string,
 ): CreateProductoDTO {
@@ -145,7 +147,11 @@ export function productoDesdeGelatina(
     linea: config.categoria === "clasica" ? "sweet" : "healthy",
     categoria: "gelatina",
     ingredientesBase: sumarRecetas(
-      bases.map((b) => ({ lineas: b.lineas, factor: b.litros })),
+      bases.map((b) => ({
+        lineas: b.lineas,
+        factor: b.litros,
+        bloque: bases.length > 1 ? b.nombre : undefined,
+      })),
     ),
     opcionesDefault: {
       coberturas: config.coberturas.filter((c) => c.coberturaId),

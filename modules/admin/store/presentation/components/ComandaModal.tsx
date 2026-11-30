@@ -7,7 +7,8 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ComandaData, SeccionComanda } from "@/app/api/admin/ordenes/[id]/comanda/route";
-import { descargarComandaPdf } from "@/core/helpers/generarPDF";
+import { descargarComandaPdf, detallesMedidaComanda } from "@/core/helpers/generarPDF";
+import { agruparPorBloque } from "../../domain/entities/Producto.entity";
 import { formatFechaCalendario } from "@/core/helpers/calendario";
 import { PanelTabs } from "@/core/components/panel-shell/PanelTabs";
 
@@ -214,8 +215,7 @@ export function ComandaModal({ ordenId, open, onClose }: Props) {
                       <h3 className="text-[17px] font-bold text-hc-ink">{item.nombre}</h3>
                       <span className="text-[13px] font-semibold text-hc-muted">
                         {item.cantidad} {item.cantidad === 1 ? "pieza" : "piezas"}
-                        {item.diametroCm ? ` · ⌀ ${item.diametroCm} cm` : ""}
-                        {item.factorVolumen !== 1 ? ` · factor ×${item.factorVolumen}` : ""}
+                        {detallesMedidaComanda(item).map((d) => ` · ${d}`).join("")}
                       </span>
                     </div>
                     {item.secciones.length === 0 ? (
@@ -250,17 +250,26 @@ function SeccionCard({ seccion }: { seccion: SeccionComanda }) {
         {nombre && <p className="text-[15px] font-bold text-hc-ink">{nombre}</p>}
         {seccion.nota && <p className="mt-1 text-[12.5px] text-hc-muted">{seccion.nota}</p>}
       </header>
-      <ul className="divide-y divide-hc-line">
-        {seccion.ingredientes.map((ing, i) => (
-          <li key={i} className="flex items-baseline justify-between gap-3 px-4 py-2 text-[13.5px]">
-            <span className="text-hc-ink">{ing.nombre}</span>
-            <span className="shrink-0 tabular-nums">
-              <strong className="font-bold text-hc-ink">{fmtCantidad(ing.cantidad)}</strong>
-              <span className="ml-1 text-[12px] text-hc-muted">{ing.unidad}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {agruparPorBloque(seccion.ingredientes).map(({ bloque, ingredientes }) => (
+        <div key={bloque ?? ""} className="border-t border-hc-line first-of-type:border-t-0">
+          {bloque && (
+            <p className="border-b border-hc-line bg-hc-rose-tint px-4 py-2 text-[13px] font-bold text-hc-rose">
+              {bloque}
+            </p>
+          )}
+          <ul className="divide-y divide-hc-line">
+            {ingredientes.map((ing, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 px-4 py-2 text-[13.5px]">
+                <span className="text-hc-ink">{ing.nombre}</span>
+                <span className="shrink-0 tabular-nums">
+                  <strong className="font-bold text-hc-ink">{fmtCantidad(ing.cantidad)}</strong>
+                  <span className="ml-1 text-[12px] text-hc-muted">{ing.unidad}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
       {seccion.procedimiento && (
         <details className="group border-t border-hc-line bg-hc-hover/70">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-[12.5px] font-semibold text-hc-rose">

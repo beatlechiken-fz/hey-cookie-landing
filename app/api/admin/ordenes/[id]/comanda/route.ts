@@ -6,14 +6,21 @@
 //     columnas: (id, cobertura_id/bizcocho_id/jarabe_id, ingrediente_id, cantidad, costo_calculado)
 //     SIN columna "unidad" — la unidad viene de ingredientes.unidad_base
 //
-//   Las cantidades en BD están a medida base 24cm (o medidaBaseCm del producto).
-//   Se escalan con: factor = (diametroCm / medidaBaseCm)²  × qty (nº de piezas)
+//   Pastel personalizado: todo se escala con (diametroCm / 24)² × piezas.
+//   Producto del catálogo: la receta base y las opciones (coberturas, rellenos,
+//   jarabe, toppings, licor) llevan factores distintos según la medida o el
+//   tamaño fijo. Salen de resolverFactoresProducto, igual que en el costo.
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getAdminSession } from "@/core/helpers/auth";
 import { getSupabaseAdmin } from "@/core/helpers/supabase";
-import { normalizeOpciones } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
+import {
+  DIAMETRO_BASE_CM,
+  normalizeOpciones,
+} from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
+import { toEntity as toProducto } from "@/modules/admin/store/data/datasources/Producto.datasource";
+import { resolverFactoresProducto } from "@/modules/admin/store/domain/usecases/CalcularCostoProducto.usecase";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -21,6 +28,8 @@ export interface IngredienteComanda {
   nombre: string;
   cantidad: number;
   unidad: string;
+  /** Bloque de la receta base (ej. "Gelatina de leche"). Vacío = sin bloques. */
+  bloque?: string | null;
 }
 export interface SeccionComanda {
   titulo: string;
@@ -32,7 +41,12 @@ export interface ItemComanda {
   nombre: string;
   cantidad: number;
   diametroCm: number | null;
+  /** Tamaño fijo del producto (ej. "3 L"). null si no maneja tamaños. */
+  tamano: string | null;
+  /** Factor de la receta base (o de todo, en un pastel personalizado), sin contar piezas. */
   factorVolumen: number;
+  /** Factor de coberturas, rellenos, jarabe, toppings y licor, sin contar piezas. */
+  factorOpciones: number;
   secciones: SeccionComanda[];
 }
 export interface ComandaData {
@@ -56,6 +70,11 @@ function r2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
+/** Redondea a 4 decimales (los factores pueden ser muy chicos, ej. 0.0434) */
+function r4(n: number) {
+  return Math.round(n * 10000) / 10000;
+}
+
 /** Factor de volumen: (diámetroSolicitado / base)² */
 function factorVol(diametroCm: number, baseCm: number): number {
   if (!diametroCm || !baseCm || baseCm === 0) return 1;
@@ -64,7 +83,7 @@ function factorVol(diametroCm: number, baseCm: number): number {
 
 /**
  * Convierte filas de *_ingredientes (join aliasado "ingrediente:ingredientes(...)").
- * Aplica factor = factorVolumen × qty (piezas pedidas).
+ * Aplica scale = factor de las opciones × qty (piezas pedidas).
  */
 function ingRowsFromJoin(arr: unknown[], scale: number): IngredienteComanda[] {
   return (arr as any[])
@@ -120,7 +139,9 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       db.from("ornamentos").select("id, nombre"),
       db
         .from("productos")
-        .select("id, nombre, ingredientes_base, elaboracion, medida_base_cm"),
+        .select(
+          "id, nombre, ingredientes_base, elaboracion, medida_base_cm, permite_medida_personalizada, tamanos_fijos, factor_opciones",
+        ),
       db.from("topping_cantidades").select(`ingrediente_id, cantidad, unidad,
         ingrediente:ingredientes (id, nombre, unidad_base)`),
       db.from("licor_cantidades").select(`ingrediente_id, cantidad,
@@ -140,42 +161,41 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       const qty = Number(item.cantidad ?? 1);
       const opciones = normalizeOpciones(conf.opciones ?? conf); // productos usan conf.opciones; pastel usa conf
 
-      // ── Calcular factor de volumen ─────────────────────────────────────────
-      // Para productos del catálogo: medidaBaseCm viene del producto en BD
-      // Para pastel personalizado: base es siempre 24cm
-      let medidaBaseCm = 24;
-      if (conf.productoId) {
-        const prod = byId(productos, conf.productoId);
-        medidaBaseCm = prod?.medida_base_cm ? Number(prod.medida_base_cm) : 24;
-      }
-
       const diametroCm = conf.diametroCm ? Number(conf.diametroCm) : null;
+      const prodRow = byId(productos, conf.productoId);
+      const producto = prodRow ? toProducto(prodRow) : null;
 
-      // Si no tiene medida personalizada (tamaño único o tamaño fijo), factor = 1
-      // Si tiene diámetro seleccionado, escalar proporcionalmente
-      const fVol = diametroCm ? factorVol(diametroCm, medidaBaseCm) : 1;
+      // ── Factores de escala (ver nota al inicio) ────────────────────────────
+      const factores = producto
+        ? resolverFactoresProducto(producto, {
+            diametroCm,
+            tamanoFijoId: conf.tamanoFijoId ?? null,
+          })
+        : null;
+      const factorPastel = diametroCm
+        ? factorVol(diametroCm, DIAMETRO_BASE_CM)
+        : 1;
+      const factorBase = factores?.factorBase ?? factorPastel;
+      const factorOpciones = factores?.factorOpciones ?? factorPastel;
 
-      // Factor total = factor de volumen × número de piezas pedidas
-      const scale = fVol * qty;
+      // Factor total = factor × número de piezas pedidas
+      const scaleBase = factorBase * qty;
+      const scale = factorOpciones * qty;
 
       const secciones: SeccionComanda[] = [];
 
       // ── Receta base — producto del catálogo ──────────────────────────────
-      if (conf.productoId) {
-        const prod = byId(productos, conf.productoId);
-        if (prod) {
-          secciones.push({
-            titulo: "Receta Base",
-            ingredientes: ((prod.ingredientes_base ?? []) as any[]).map(
-              (ing: any) => ({
-                nombre: ing.nombre,
-                cantidad: r2(Number(ing.cantidad) * scale),
-                unidad: ing.unidad,
-              }),
-            ),
-            procedimiento: prod.elaboracion ?? null,
-          });
-        }
+      if (producto && factores) {
+        secciones.push({
+          titulo: "Receta Base",
+          ingredientes: factores.receta.map((ing) => ({
+            nombre: ing.nombre,
+            cantidad: r2(Number(ing.cantidad) * scaleBase),
+            unidad: ing.unidad,
+            bloque: ing.bloque ?? null,
+          })),
+          procedimiento: producto.elaboracion,
+        });
       }
 
       // ── Bizcocho — pastel personalizado ──────────────────────────────────
@@ -241,7 +261,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
           });
       }
 
-      // ── Toppings (escalan igual que ingredientes base — la cantidad base es
+      // ── Toppings (escalan igual que las demás opciones — la cantidad base es
       //    la del catálogo, o la ajustada manualmente si la trae la orden,
       //    pero en ambos casos escala por `scale` igual que siempre) ───────
       const toppingSels: { ingredienteId: string; cantidad?: number | null }[] =
@@ -312,7 +332,12 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
         nombre: item.nombre,
         cantidad: qty,
         diametroCm,
-        factorVolumen: r2(fVol),
+        tamano:
+          producto && !producto.permiteMedidaPersonalizada
+            ? (factores?.tamanoFijo?.nombre ?? null)
+            : null,
+        factorVolumen: r4(factorBase),
+        factorOpciones: r4(factorOpciones),
         secciones: secciones.filter((s) => s.ingredientes.length > 0),
       });
     }

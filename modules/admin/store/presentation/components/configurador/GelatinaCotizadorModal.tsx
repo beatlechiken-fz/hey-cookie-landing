@@ -230,7 +230,7 @@ export function GelatinaCotizadorModal({
             const res = await fetch(`/api/admin/gelatinas/${g.id}`);
             if (!res.ok) throw new Error(`No se pudo cargar la receta de ${g.nombre}`);
             const receta: Gelatina = await res.json();
-            return { lineas: receta.ingredientes, litros };
+            return { nombre: g.nombre, lineas: receta.ingredientes, litros };
           }),
       );
       await onGuardarComoProducto(
