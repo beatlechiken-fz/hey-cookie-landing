@@ -40,6 +40,7 @@ import {
   type AddItemPayload,
 } from "./AgregarItemCustomModal";
 import type { Producto } from "@/modules/admin/store/domain/entities/Producto.entity";
+import { cargosPastelArmado } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
 
 interface Props {
   orden: Orden;
@@ -75,12 +76,25 @@ function toCartItemShape(item: OrdenItem): CartItem {
   } as unknown as CartItem;
 }
 
-/** Solo estos 3 orígenes tienen un modal admin que reabrir. */
+/**
+ * Orígenes con un modal admin que reabrir. Los del sitio público se abren en
+ * el configurador equivalente del admin: "Arma tu pastel" en el de pasteles, y
+ * los pasteles del catálogo y las galletas en el de productos. "Arma tu
+ * gelatina" no: el sitio la cobra con otra fórmula que la del admin.
+ */
 const ORIGENES_ADMIN_EDITABLES: CartItemOrigen[] = [
   "pastel-configurador",
   "gelatina-configurador",
   "producto-configurador",
+  "pastel-custom",
+  "producto-modal",
+  "cookie-modal",
 ];
+
+const CARGOS_SITIO = cargosPastelArmado("sitio");
+
+/** Orígenes del sitio público: su configuración trae datos que el admin no edita. */
+const ORIGENES_PUBLICOS: CartItemOrigen[] = ["pastel-custom", "producto-modal", "cookie-modal"];
 
 const NEXT_STATUS: Record<OrdenStatus, OrdenStatus | null> = {
   cotizacion: "en_proceso",
@@ -190,6 +204,8 @@ export function OrdenDetailCard({
     | null
   >(null);
   const [editProducto, setEditProducto] = useState<Producto | null>(null);
+  /** Origen real de la partida que se edita (puede ser del sitio público). */
+  const [editingOrigenReal, setEditingOrigenReal] = useState<CartItemOrigen | null>(null);
   // Línea personalizada (sin configurador) que se está editando.
   const [editingCustom, setEditingCustom] = useState<OrdenItem | null>(null);
   const [loadingEdit, setLoadingEdit] = useState(false);
@@ -223,6 +239,7 @@ export function OrdenDetailCard({
   function closeEditModal() {
     setEditingOrdenItem(null);
     setEditingOrigen(null);
+    setEditingOrigenReal(null);
     setEditProducto(null);
   }
 
@@ -319,8 +336,13 @@ export function OrdenDetailCard({
   async function handleEditItem(item: OrdenItem) {
     setItemError(null);
     const origen = resolveOrigen(toCartItemShape(item));
+    setEditingOrigenReal(origen);
 
-    if (origen === "producto-configurador") {
+    if (
+      origen === "producto-configurador" ||
+      origen === "producto-modal" ||
+      origen === "cookie-modal"
+    ) {
       // any: configuracion sin tipo dedicado — mismo patrón que en los modales de carrito.
       const productoId = (item.configuracion as Record<string, any>)?.productoId;
       if (!productoId) {
@@ -339,6 +361,12 @@ export function OrdenDetailCard({
       } finally {
         setLoadingEdit(false);
       }
+      return;
+    }
+
+    if (origen === "pastel-custom") {
+      setEditingOrigen("pastel-configurador");
+      setEditingOrdenItem(item);
       return;
     }
 
@@ -388,6 +416,13 @@ export function OrdenDetailCard({
 
   async function handleSaveItem(payload: Omit<CartItem, "id" | "origen">) {
     if (!editingOrdenItem?.id) return;
+    // Un pedido del sitio público guarda más que lo que edita el configurador
+    // (datos de contacto, notas, foto de referencia, si es para compartir, su
+    // tipo): se conserva y solo se reemplaza lo que el configurador devuelve.
+    const configuracion =
+      editingOrigenReal && ORIGENES_PUBLICOS.includes(editingOrigenReal)
+        ? { ...(editingOrdenItem.configuracion as Record<string, unknown>), ...payload.configuracion }
+        : payload.configuracion;
     const res = await fetch(
       `/api/admin/ordenes/${orden.id}/items/${editingOrdenItem.id}`,
       {
@@ -395,7 +430,7 @@ export function OrdenDetailCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nombre: payload.nombre,
-          configuracion: payload.configuracion,
+          configuracion,
           cantidad: payload.cantidad,
           costoUnitario: payload.costoUnitario,
           precioUnitario: payload.precioUnitario,
@@ -1009,6 +1044,7 @@ export function OrdenDetailCard({
       onClose={closeEditModal}
       editItem={editingOrigen === "pastel-configurador" ? toCartItemShape(editingOrdenItem!) : null}
       onSave={handleSaveItem}
+      cargosExtra={editingOrigenReal === "pastel-custom" ? CARGOS_SITIO : undefined}
     />
     <GelatinaCotizadorModal
       open={editingOrigen === "gelatina-configurador"}

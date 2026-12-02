@@ -18,6 +18,10 @@ export interface GalletaPublica {
   nombre: string;
   descripcion: string | null;
   imagenUrl: string | null;
+  /**
+   * Precio de venta por pieza, con la misma regla que el admin: el fijo del
+   * tamaño predeterminado o del producto; si no hay, el sugerido redondeado.
+   */
   precioEstablecido: number | null;
   linea: "sweet" | "fitness" | "healthy";
   promo: ProductoPromo | null;

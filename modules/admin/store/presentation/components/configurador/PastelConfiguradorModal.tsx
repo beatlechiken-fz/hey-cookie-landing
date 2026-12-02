@@ -14,12 +14,16 @@ import { CostoDesgloseTable } from "./CostoDesgloceTable";
 import { DiametroPersonasSelector } from "./DiametroPersonasSelector";
 import {
   DIAMETRO_BASE_CM,
+  cargosPastelArmado,
+  type CargoExtra,
   type PastelConfiguracion,
 } from "../../../domain/entities/PastelPersonalizado.entity";
 import { personasDesdeDiametro } from "../../../domain/entities/PastelMedida.entity";
 import type { CreateProductoDTO } from "../../../domain/entities/Producto.entity";
 import type { Bizcocho } from "@/modules/admin/raws/domain/entities/Bizcocho.entity";
 import { productoDesdePastel } from "../../../domain/usecases/ProductoDesdePersonalizado.usecase";
+
+const CARGOS_ADMIN = cargosPastelArmado("admin");
 
 interface Props {
   open: boolean;
@@ -38,6 +42,12 @@ interface Props {
    * producto creado; este modal se cierra al terminar.
    */
   onGuardarComoProducto?: (dto: CreateProductoDTO) => Promise<void>;
+  /**
+   * Cargos fijos que se suman al precio sugerido y se muestran aparte. Por
+   * defecto, la decoración (como en el sitio); al editar un pedido del sitio,
+   * pasar `cargosPastelArmado("sitio")` para conservar también su empaque.
+   */
+  cargosExtra?: CargoExtra[];
 }
 
 export function PastelConfiguradorModal({
@@ -46,6 +56,7 @@ export function PastelConfiguradorModal({
   editItem,
   onSave,
   onGuardarComoProducto,
+  cargosExtra = CARGOS_ADMIN,
 }: Props) {
   const { catalogo, loading, error, config, setConfig, update, reset, desglose } =
     usePastelConfigurador();
@@ -102,17 +113,19 @@ export function PastelConfiguradorModal({
       coberturas: config.coberturas.filter((c) => c.coberturaId),
       rellenos: config.rellenos.filter((r) => r.rellenoId),
     };
+    const precio =
+      desglose.precioSugerido + cargosExtra.reduce((s, c) => s + c.monto, 0);
     const base = {
       nombre: `Pastel personalizado (${personasDesdeDiametro(config.diametroCm)} personas)`,
       configuracion: configLimpia,
       cantidad: config.cantidad,
       costoUnitario: desglose.costoProduccionTotal,
-      precioUnitario: desglose.precioSugerido,
+      precioUnitario: precio,
       desgloseCostos: {
         costoInsumos: desglose.costoInsumos,
         cargosAdicionales: desglose.cargosAdicionales,
         costoProduccionTotal: desglose.costoProduccionTotal,
-        precioSugerido: desglose.precioSugerido,
+        precioSugerido: precio,
       },
       cuponesItem: editItem?.cuponesItem ?? [],
       observaciones: editItem?.observaciones ?? null,
@@ -170,7 +183,11 @@ export function PastelConfiguradorModal({
                     {editItem ? "Editar pastel personalizado" : "Pastel personalizado"}
                   </h2>
                   <p className="text-[12px] text-hc-muted">
-                    {editItem ? "Modifica tu pastel — se actualizará en el carrito" : "Configura tu pastel a la medida"}
+                    {editItem
+                      ? onSave
+                        ? "Modifica el pastel — se actualizará en la orden"
+                        : "Modifica tu pastel — se actualizará en el carrito"
+                      : "Configura tu pastel a la medida"}
                   </p>
                 </div>
                 <button
@@ -518,6 +535,7 @@ export function PastelConfiguradorModal({
                       <CostoDesgloseTable
                         desglose={desglose}
                         cantidad={config.cantidad}
+                        cargosExtra={cargosExtra}
                       />
                     )}
                   </>

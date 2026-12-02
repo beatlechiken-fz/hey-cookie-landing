@@ -13,6 +13,10 @@ import { fetchCatalogoPublico } from "@/modules/cake/data/datasources/CatalogoPu
 import { getSupabaseAdmin } from "@/core/helpers/supabase";
 import type { GalletaPublica } from "@/modules/home/presentation/components/Cookies";
 import { parsePromo } from "@/modules/admin/store/domain/entities/Promocion.entity";
+import { toEntity as productoFromRow } from "@/modules/admin/store/data/datasources/Producto.datasource";
+import { getPastelConfigCatalogoPublico } from "@/modules/admin/store/data/datasources/PastelConfigPublico.datasource";
+import type { PastelConfigCatalogo } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
+import { precioPublicoProducto } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
 import { TEMPORADA, esDeTemporada } from "@/core/data/temporada";
 import { fetchTemporada, type ProductoTemporada } from "@/modules/cake/data/datasources/Temporada.datasource";
 import TemporadaGrid from "@/modules/cake/presentation/components/TemporadaGrid";
@@ -25,28 +29,45 @@ function destacados(items: ProductoTemporada[]): ProductoTemporada[] {
   );
 }
 
-/** Galletas activas de una línea (sweet/fitness). */
-async function fetchGalletas(linea: "sweet" | "fitness"): Promise<GalletaPublica[]> {
+/**
+ * Galletas activas de una línea (sweet/fitness). Su precio sale de la misma
+ * regla que el catálogo y el admin (precioPublicoProducto): precio fijo del
+ * tamaño predeterminado o del producto; si no hay, el sugerido redondeado.
+ */
+async function fetchGalletas(
+  linea: "sweet" | "fitness",
+  catalogo: Promise<PastelConfigCatalogo | null>,
+): Promise<GalletaPublica[]> {
   try {
     const { data, error } = await getSupabaseAdmin()
       .from("productos")
-      .select("id, nombre, descripcion, imagen_url, precio_establecido, promo, linea, coleccion")
+      .select("*")
       .eq("categoria", "cookie")
       .eq("activo", true)
       .eq("linea", linea)
       .order("nombre");
 
     if (error) return [];
+    const cat = await catalogo;
 
-    return (data ?? []).filter((row: any) => !esDeTemporada(row)).map((row: any): GalletaPublica => ({
-      id: row.id,
-      nombre: row.nombre,
-      descripcion: row.descripcion ?? null,
-      imagenUrl: row.imagen_url ?? null,
-      precioEstablecido: row.precio_establecido != null ? Number(row.precio_establecido) : null,
-      linea: row.linea ?? linea,
-      promo: parsePromo(row.promo),
-    }));
+    return (data ?? []).filter((row: any) => !esDeTemporada(row)).map((row: any): GalletaPublica => {
+      const p = productoFromRow(row);
+      let precio: number | null = null;
+      try {
+        precio = cat ? precioPublicoProducto(p, cat) : null;
+      } catch {
+        precio = null;
+      }
+      return {
+        id: p.id,
+        nombre: p.nombre,
+        descripcion: p.descripcion,
+        imagenUrl: p.imagenUrl,
+        precioEstablecido: precio,
+        linea: (row.linea ?? linea) as GalletaPublica["linea"],
+        promo: parsePromo(row.promo),
+      };
+    });
   } catch {
     return [];
   }
@@ -55,9 +76,10 @@ async function fetchGalletas(linea: "sweet" | "fitness"): Promise<GalletaPublica
 const CONTENIDO = "mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 md:pt-20";
 
 export default async function Home() {
+  const catalogoCostos = getPastelConfigCatalogoPublico().catch(() => null);
   const [sweet, fitness, catalogoPasteles, temporada, t, tc, tt] = await Promise.all([
-    fetchGalletas("sweet"),
-    fetchGalletas("fitness"),
+    fetchGalletas("sweet", catalogoCostos),
+    fetchGalletas("fitness", catalogoCostos),
     fetchCatalogoPublico("pastel"),
     fetchTemporada(),
     getTranslations("home"),

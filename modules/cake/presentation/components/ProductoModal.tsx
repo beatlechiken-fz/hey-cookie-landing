@@ -20,7 +20,7 @@ import {
 } from "@/modules/admin/store/domain/usecases/IncluyeProducto.usecase";
 import { desglosePrecioCliente } from "@/modules/admin/store/domain/usecases/DesglosePrecioCliente.usecase";
 import type { OrdenCuponAplicado } from "@/modules/admin/store/domain/entities/Orden.entity";
-import { redondearPrecioCerrado } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
+import { precioVentaProducto } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
 import type { Cupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 import { calcularDescuentoCupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 
@@ -335,9 +335,9 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
   // Misma regla que las tarjetas del catálogo: precio fijo (del producto o del
   // tamaño elegido) si lo tiene; si no, el sugerido redondeado al siguiente
   // múltiplo de $5.
-  const precioBase =
-    getPrecioEstablecidoEfectivo(producto, tamanoFijoId) ??
-    (desglose ? redondearPrecioCerrado(desglose.precioSugerido) : 0);
+  const precioBase = desglose
+    ? precioVentaProducto(producto, desglose.precioSugerido, tamanoFijoId)
+    : (getPrecioEstablecidoEfectivo(producto, tamanoFijoId) ?? 0);
   const subtotal = precioBase * cantidad;
   const descuento = cuponAplicado ? calcularDescuentoCupon(cuponAplicado.cupon, subtotal) : 0;
   const total = Math.max(0, subtotal - descuento);

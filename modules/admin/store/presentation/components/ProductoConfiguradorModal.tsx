@@ -20,6 +20,7 @@ import {
   getPrecioEstablecidoEfectivo,
   type Producto,
 } from "../../domain/entities/Producto.entity";
+import { precioVentaProducto } from "../../domain/usecases/PrecioPublico.usecase";
 
 type SeccionId =
   | "tamano"
@@ -166,12 +167,15 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
   const tieneEstablecido = precioEstablecidoEfectivo != null;
 
   // Precio que se mostrará y se usará en el carrito
-  const precioFinal = (() => {
-    if (!desglose) return 0;
-    if (tieneEstablecido && usarPrecioEstablecido)
-      return precioEstablecidoEfectivo!;
-    return desglose.precioSugerido;
-  })();
+  // Misma regla que el sitio: el sugerido se redondea al siguiente múltiplo de $5.
+  const precioSugeridoVenta = desglose
+    ? precioVentaProducto(producto ?? { precioEstablecido: null, tamanosFijos: [] }, desglose.precioSugerido, tamanoFijoId, false)
+    : 0;
+  const precioFinal = !desglose
+    ? 0
+    : tieneEstablecido && usarPrecioEstablecido
+      ? precioEstablecidoEfectivo!
+      : precioSugeridoVenta;
 
   // ── Secciones en acordeón: solo una abierta a la vez (Tamaño al inicio) ──
   const [abierta, setAbierta] = useState<SeccionId | null>("tamano");
@@ -658,10 +662,10 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
                                   <span
                                     className={`text-lg font-bold mt-0.5 ${!usarPrecioEstablecido ? "text-hc-soft" : "text-hc-muted"}`}
                                   >
-                                    ${desglose.precioSugerido.toFixed(2)}
+                                    ${precioSugeridoVenta.toFixed(2)}
                                   </span>
                                   <span className="text-[10px] text-hc-soft mt-0.5">
-                                    Calculado del desglose
+                                    Calculado ${desglose.precioSugerido.toFixed(2)}, redondeado a $5
                                   </span>
                                 </button>
 

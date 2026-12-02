@@ -98,6 +98,12 @@ Solo `role: "admin"`. Login en `/admin`.
 - `productos` — catálogo (líneas: sweet/fitness/healthy), precios calculados por tamaño. `activo` = se muestra en la landing (los inactivos solo se ven en el admin); `eliminado` = soft delete, no sale en ningún lado. `coleccion` es solo una etiqueta interna de temporada
   - **Bloques de la receta**: cada ingrediente de `productos.ingredientes_base` (JSONB) puede llevar `bloque` (subproducto, ej. "Gelatina de leche"); sin bloque = lista simple. Solo organiza (no cambia costos): se editan en `RecetaBaseEditor` y la comanda (visor y PDF) los agrupa con `agruparPorBloque`. Un mismo ingrediente puede repetirse, así que nunca usar `ingredienteId` como llave de la línea
   - **Factores de escala**: `resolverFactoresProducto` es la única fuente para costo y comanda. `factorBase` escala la receta; `factorOpciones` escala coberturas, rellenos, jarabe, toppings y licor, y el factor propio de cada cobertura/relleno se multiplica encima. La orden no guarda estos factores: se leen del producto actual, así que cambiarlos en un producto cambia la comanda de sus pedidos abiertos
+  - **Precios: misma fórmula en admin y sitio** (todo en `modules/admin/store/domain`, nunca recalcular en un componente):
+    - Catálogo (incl. galletas): `precioVentaProducto` / `precioPublicoProducto` → precio fijo del tamaño (o del producto); si no hay, el sugerido redondeado al siguiente múltiplo de $5
+    - Pastel armado: `calcularCostoPastel` + `cargosPastelArmado(canal)` → decoración `CARGO_DECORACION` ($50) en ambos; empaque `CARGO_EMPAQUE_SITIO` ($30) solo en pedidos del sitio (también al editarlos en el admin)
+    - Gelatina armada: `calcularCostoGelatina` (incluye la decoración); el sitio suma su empaque
+    - Servicio a domicilio: `COSTO_ENVIO_DOMICILIO` ($30), solo en el carrito del sitio y solo si el cliente lo elige
+  - **Pedidos del sitio en el admin**: "Arma tu pastel", pasteles del catálogo y galletas se editan en los configuradores del admin (`OrdenDetailCard`); al guardar se conserva lo que el configurador no edita (datos, notas, `fotoRef`, `compartir`, `tipo`). "Arma tu gelatina" no se edita
 - `ordenes` — pipeline de estados: `cotizacion → en_proceso → listo_entregar → pagado → entregado | cancelado`
   - **Fotos de referencia**: al crear una orden/cotización desde el carrito del admin se pueden subir hasta 2 fotos (`POST /api/admin/ordenes/upload-foto` → bucket `referencias-pedidos/ordenes/`); se guardan en `ordenes.fotos_referencia` (`text[]`, check ≤ 2) y solo se muestran en la comanda (visor y PDF) si existen
   - **Pruebas** (pestaña propia en Órdenes): status `test`, único e inmutable. Se arman con el mismo carrito del admin en modo prueba (`useCartDrawerAdmin.modo = "prueba"`) → `POST /api/admin/ordenes/pruebas`. Sin cliente, entrega, cupones ni descuentos (total = subtotal); llevan `fecha_realizacion` y observaciones. No cuentan en finanzas, inventario, cashback ni dashboard; el listado general las excluye salvo `?statuses=test`. Solo se ve/descarga su comanda
@@ -235,6 +241,7 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 MONGODB_URI=                    # Conexión disponible (uso secundario)
 CRON_SECRET=                    # Protege /api/cron/* (Vercel Cron la manda sola en producción)
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY= # Opcional: sugerencias de dirección (Maps JavaScript API + Places API New, restringida por referer). Sin ella, texto libre
 ```
 
 **Clientes Supabase en `core/helpers/supabase.ts`:**

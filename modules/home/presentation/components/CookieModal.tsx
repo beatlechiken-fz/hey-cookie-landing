@@ -90,6 +90,7 @@ export default function CookieModal({ producto, onClose, editItem }: Props) {
   }
 
   function handleAdd() {
+    if (precio <= 0) return; // sin precio de venta no se agrega en $0
     const cuponesItem = cuponAplicado
       ? [
           {
@@ -287,7 +288,8 @@ export default function CookieModal({ producto, onClose, editItem }: Props) {
             {/* ADD BUTTON */}
             <button
               onClick={handleAdd}
-              className={`w-full py-3 rounded-xl text-white font-bold text-base tracking-wide transition-colors cursor-pointer font-body flex items-center justify-center gap-2 ${
+              disabled={precio <= 0}
+              className={`w-full py-3 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-white font-bold text-base tracking-wide transition-colors cursor-pointer font-body flex items-center justify-center gap-2 ${
                 justAdded ? "bg-[#6ab04c]" : "bg-[#DA6C94] hover:bg-[#c0607a]"
               }`}
             >

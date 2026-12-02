@@ -14,6 +14,9 @@ import {
   diametroPreciso,
 } from "@/modules/admin/store/domain/entities/PastelMedida.entity";
 import {
+  CARGO_DECORACION,
+  CARGO_EMPAQUE_SITIO,
+  COSTO_ENVIO_DOMICILIO,
   CONFIGURACION_VACIA,
   type PastelConfiguracion,
   type HumedadJarabe,
@@ -21,9 +24,9 @@ import {
   type OrnamentoSeleccionado,
   type ToppingSeleccionado,
 } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
+import { calcularCostoGelatina } from "@/modules/admin/store/domain/usecases/CalcularCostoGelatina.usecase";
 import {
-  FACTOR_GELATINA_POR_LITRO,
-  findCostoGelatina,
+  type GelatinaCotizadorConfig,
   type CategoriaGelatina,
 } from "@/modules/admin/store/domain/entities/GelatinaCotizador.entity";
 import type { ConfigPersonalizadoCatalogo } from "@/app/api/public/config-personalizado/route";
@@ -31,7 +34,7 @@ import type { OrdenCuponAplicado } from "@/modules/admin/store/domain/entities/O
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const COSTO_ENVIO = 30;
+const COSTO_ENVIO = COSTO_ENVIO_DOMICILIO;
 
 const STEPS_PASTEL = [
   "Datos", "Tipo", "Bizcocho", "Cobertura", "Relleno",
@@ -40,8 +43,9 @@ const STEPS_PASTEL = [
 const STEPS_GELATINA = [
   "Datos", "Tipo", "Bases", "Cobertura", "Jarabe", "Toppings", "Notas", "Resumen",
 ];
-const CARGO_DECORACION = 50;
-const CARGO_EMPAQUE    = 30;
+// Viven en el dominio: el admin cobra la misma decoración y conserva el
+// empaque al editar estos pedidos.
+const CARGO_EMPAQUE = CARGO_EMPAQUE_SITIO;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"];
 const MAX_FOTO_BYTES = 5 * 1024 * 1024;
 
@@ -88,63 +92,28 @@ const GELATINA_VACIA: GelatinaCustomConfig = {
 
 // ── Pricing ──────────────────────────────────────────────────────────────────
 
+/** Gelatina armada → configuración del cotizador (lo que el sitio no ofrece queda vacío). */
+function gelatinaACotizador(gCfg: GelatinaCustomConfig): GelatinaCotizadorConfig {
+  return {
+    ...gCfg,
+    rellenos: [],
+    licorId: null,
+    empaqueIds: [],
+    conTransfer: false,
+    conBlonda: false,
+    cantidad: 1,
+  };
+}
+
+/** Precio de la gelatina armada sin empaque: la misma fórmula que el cotizador del admin. */
 function calcPrecioGelatina(
   gCfg: GelatinaCustomConfig,
   catalogo: ConfigPersonalizadoCatalogo,
 ): number {
-  const { categoria } = gCfg;
   const totalLitros =
     gCfg.litrosAgua + gCfg.litrosLeche + gCfg.litrosTresLeches + gCfg.litrosQuesoCrema + gCfg.litrosYogurt;
   if (totalLitros <= 0) return 0;
-
-  const costoBase =
-    gCfg.litrosAgua       * findCostoGelatina(catalogo.gelatinas, categoria, "agua") +
-    gCfg.litrosLeche      * findCostoGelatina(catalogo.gelatinas, categoria, "leche") +
-    gCfg.litrosTresLeches * findCostoGelatina(catalogo.gelatinas, "clasica", "tres_leches") +
-    gCfg.litrosQuesoCrema * findCostoGelatina(catalogo.gelatinas, categoria, "queso_crema") +
-    gCfg.litrosYogurt     * findCostoGelatina(catalogo.gelatinas, categoria, "yogurt");
-
-  const factor = totalLitros * FACTOR_GELATINA_POR_LITRO;
-
-  const jar = catalogo.jarabes.find((j) => j.id === gCfg.jarabeId);
-  const saborJar = catalogo.saboresJarabe.find((s) => s.id === gCfg.saborJarabeId);
-
-  const costoCoberturas = (gCfg.coberturas ?? []).reduce((sum, sel) => {
-    const cob = catalogo.coberturas.find((c) => c.id === sel.coberturaId);
-    const saborCob = catalogo.saboresCobertura.find((s) => s.id === sel.saborCoberturaId);
-    return sum + (cob ? cob.costoTotal * factor * (sel.factor ?? 1) : 0) + (saborCob?.precio ?? 0);
-  }, 0);
-  const costoJarabe = jar ? jar.costoTotal * factor : 0;
-  const costoSaborJar = saborJar?.precio ?? 0;
-
-  // Un override de gramaje (sel.cantidad) es el valor final para esta orden,
-  // ya no escala con el factor de volumen — igual que en los usecases admin.
-  const costoToppings = (gCfg.toppings ?? []).reduce((sum, sel) => {
-    const t = catalogo.toppings.find((x) => x.ingredienteId === sel.ingredienteId);
-    if (!t || t.costoUnidadMinima == null) return sum;
-    const cantidadBase = sel.cantidad ?? t.cantidad;
-    if (cantidadBase == null) return sum;
-    return sum + cantidadBase * t.costoUnidadMinima * factor;
-  }, 0);
-
-  const costoOrnamentos = (gCfg.ornamentos ?? []).reduce((sum, sel) => {
-    const orn = catalogo.ornamentos?.find((o) => o.id === sel.ornamentoId);
-    return sum + (orn ? orn.precio * (sel.cantidad ?? 1) : 0);
-  }, 0);
-
-  const costoInsumos =
-    costoBase + costoCoberturas + costoJarabe + costoSaborJar + costoToppings + costoOrnamentos;
-
-  const baseEstructural = costoBase + costoCoberturas;
-  const baseConJarabe = baseEstructural + costoJarabe + costoSaborJar;
-
-  return (
-    costoInsumos +
-    baseEstructural * 0.1 +
-    Math.max(60, baseEstructural * 0.25) +
-    baseConJarabe * 0.9 +
-    CARGO_DECORACION
-  );
+  return calcularCostoGelatina(catalogo.gelatinas, gelatinaACotizador(gCfg), catalogo).precioSugerido;
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
@@ -537,14 +506,13 @@ function ResumenStep({
           <span>Empaque</span>
           <span>${CARGO_EMPAQUE}.00</span>
         </div>
-        <div className="flex justify-between text-sm text-[#6B3E26]">
-          <span>Envío</span>
-          <span>${COSTO_ENVIO}.00</span>
-        </div>
         <div className="flex justify-between text-base font-bold text-[#3A1F14] pt-2 border-t border-[#f0e0d0]">
           <span>Total</span>
-          <span>${(total + CARGO_EMPAQUE + COSTO_ENVIO).toFixed(2)}</span>
+          <span>${(total + CARGO_EMPAQUE).toFixed(2)}</span>
         </div>
+        <p className="text-xs text-[#AA6A42]/80">
+          El servicio a domicilio (+${COSTO_ENVIO}) es opcional y se elige en el carrito.
+        </p>
       </div>
 
       <div className="flex gap-3">

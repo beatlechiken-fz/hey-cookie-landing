@@ -5,7 +5,17 @@ import {
   type GelatinaCotizadorConfig,
   type GelatinaCostoDesglose,
 } from "../entities/GelatinaCotizador.entity";
-import type { PastelConfigCatalogo } from "../entities/PastelPersonalizado.entity";
+import {
+  CARGO_DECORACION,
+  type PastelConfigCatalogo,
+} from "../entities/PastelPersonalizado.entity";
+
+/**
+ * Única fórmula de las gelatinas armadas: la usan el cotizador del admin y
+ * "Arma tu gelatina" del sitio (que además suma su empaque). Los sabores con
+ * precio entran como en el pastel: los de cobertura y relleno en la base
+ * estructural, el del jarabe junto al jarabe.
+ */
 
 export function calcularCostoGelatina(
   gelatinas: GelatinaCatalogo[],
@@ -29,15 +39,28 @@ export function calcularCostoGelatina(
 
   const jar = find(catalogo.jarabes, config.jarabeId);
 
+  const precioSabor = (lista: { id: string; precio: number | null }[], id: string | null | undefined) =>
+    lista.find((s) => s.id === id)?.precio ?? 0;
+
   const costoCobertura = (config.coberturas ?? []).reduce((sum, sel) => {
     const cob = find(catalogo.coberturas, sel.coberturaId);
-    return sum + (cob ? cob.costoTotal * factorOpciones * (sel.factor ?? 1) : 0);
+    return (
+      sum +
+      (cob ? cob.costoTotal * factorOpciones * (sel.factor ?? 1) : 0) +
+      precioSabor(catalogo.saboresCobertura, sel.saborCoberturaId)
+    );
   }, 0);
   const costoRelleno = (config.rellenos ?? []).reduce((sum, sel) => {
     const rel = find(catalogo.coberturas, sel.rellenoId);
-    return sum + (rel ? rel.costoTotal * factorOpciones * (sel.factor ?? 1) : 0);
+    return (
+      sum +
+      (rel ? rel.costoTotal * factorOpciones * (sel.factor ?? 1) : 0) +
+      precioSabor(catalogo.saboresCobertura, sel.saborRellenoId)
+    );
   }, 0);
-  const costoJarabe = jar ? jar.costoTotal * factorOpciones : 0;
+  const costoJarabe =
+    (jar ? jar.costoTotal * factorOpciones : 0) +
+    precioSabor(catalogo.saboresJarabe, config.saborJarabeId);
 
   // Igual que en CalcularCostosDesgloce: un override de gramaje (sel.cantidad)
   // es el valor final para esta orden, ya no escala con factorOpciones.
@@ -55,7 +78,7 @@ export function calcularCostoGelatina(
   const costoLicor = lic && lic.cantidad != null && lic.costoUnidadMinima != null
     ? lic.cantidad * lic.costoUnidadMinima * factorOpciones : 0;
 
-  const costoEmpaques = config.empaqueIds
+  const costoEmpaques = (config.empaqueIds ?? [])
     .filter((e) => e && e !== "ninguno")
     .reduce((sum, eid) => {
       const emp = catalogo.empaques.find((e) => e.id === eid);
@@ -87,7 +110,7 @@ export function calcularCostoGelatina(
   const utilidad    = baseConOpciones * 0.9;
 
   const costoProduccionTotal = costoInsumos + servicios + manoDeObra + utilidad;
-  const cargoDecoracion = 50;
+  const cargoDecoracion = CARGO_DECORACION;
 
   return {
     totalLitros,

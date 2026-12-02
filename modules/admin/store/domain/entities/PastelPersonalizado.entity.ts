@@ -5,6 +5,31 @@
 /** Diámetro base sobre el que están registradas todas las recetas (bizcochos, coberturas, jarabes) */
 export const DIAMETRO_BASE_CM = 24;
 
+/** Cargo fijo de decoración de pasteles y gelatinas armados (admin y sitio). */
+export const CARGO_DECORACION = 50;
+/** Cargo fijo de empaque: solo lo cobra el sitio público (pasteles y gelatinas armados). */
+export const CARGO_EMPAQUE_SITIO = 30;
+/** Servicio a domicilio del sitio: solo se cobra si el cliente lo elige en el carrito. */
+export const COSTO_ENVIO_DOMICILIO = 30;
+
+/** Cargo fijo que se suma al precio sugerido, fuera del desglose de costos. */
+export interface CargoExtra {
+  concepto: string;
+  monto: number;
+}
+
+/**
+ * Cargos fijos que se suman al precio sugerido de un pastel armado. La
+ * decoración se cobra en los dos canales; el empaque, solo en pedidos del
+ * sitio (también cuando el admin edita uno, para no bajarle el precio).
+ */
+export function cargosPastelArmado(canal: "admin" | "sitio"): CargoExtra[] {
+  const cargos: CargoExtra[] = [{ concepto: "Decoración", monto: CARGO_DECORACION }];
+  if (canal === "sitio")
+    cargos.push({ concepto: "Empaque (pedido del sitio)", monto: CARGO_EMPAQUE_SITIO });
+  return cargos;
+}
+
 /** Altura del molde, constante para todos los diámetros */
 export const ALTURA_MOLDE_CM = 7;
 

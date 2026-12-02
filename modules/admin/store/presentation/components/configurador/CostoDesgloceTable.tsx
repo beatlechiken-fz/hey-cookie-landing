@@ -1,14 +1,19 @@
 "use client";
 // src/modules/admin/store/presentation/components/configurador/CostoDesgloseTable.tsx
 
-import type { PastelCostoDesglose } from "../../../domain/entities/PastelPersonalizado.entity";
+import type {
+  CargoExtra,
+  PastelCostoDesglose,
+} from "../../../domain/entities/PastelPersonalizado.entity";
 
 interface Props {
   desglose: PastelCostoDesglose;
   cantidad: number;
+  /** Cargos fijos que se suman al precio sugerido (ej. los del sitio público). */
+  cargosExtra?: CargoExtra[];
 }
 
-export function CostoDesgloseTable({ desglose, cantidad }: Props) {
+export function CostoDesgloseTable({ desglose, cantidad, cargosExtra = [] }: Props) {
   const {
     factorVolumen,
     items,
@@ -17,7 +22,8 @@ export function CostoDesgloseTable({ desglose, cantidad }: Props) {
     costoProduccionTotal,
     precioSugerido,
   } = desglose;
-  const precioFinal = precioSugerido * cantidad;
+  const totalExtra = cargosExtra.reduce((s, c) => s + c.monto, 0);
+  const precioFinal = (precioSugerido + totalExtra) * cantidad;
   const costoFinal = costoProduccionTotal * cantidad;
 
   return (
@@ -149,6 +155,34 @@ export function CostoDesgloseTable({ desglose, cantidad }: Props) {
         </div>
       )}
 
+      {/* Cargos fijos sobre el precio sugerido */}
+      {cargosExtra.length > 0 && (
+        <div className="rounded-xl border border-hc-line overflow-hidden bg-white">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-hc-hover border-b border-hc-line">
+                <th className="px-3 py-2 text-left text-[10px] font-semibold text-hc-muted uppercase tracking-wider">
+                  Cargo fijo del pedido
+                </th>
+                <th className="px-3 py-2 text-right text-[10px] font-semibold text-hc-muted uppercase tracking-wider">
+                  Monto
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hc-line">
+              {cargosExtra.map((c) => (
+                <tr key={c.concepto}>
+                  <td className="px-3 py-2 font-medium text-hc-ink text-[13px]">{c.concepto}</td>
+                  <td className="px-3 py-2 text-right font-medium text-hc-soft">
+                    ${c.monto.toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* Precio final destacado */}
       <div className="rounded-2xl bg-gradient-to-br from-hc-rose to-hc-soft px-5 py-4 flex items-center justify-between">
         <div>
@@ -156,7 +190,8 @@ export function CostoDesgloseTable({ desglose, cantidad }: Props) {
             Precio sugerido
           </p>
           <p className="text-[11px] text-white/60 mt-0.5">
-            Costo de producción{cantidad > 1 ? ` · ${cantidad} unidades` : ""}
+            {totalExtra > 0 ? "Producción + cargos fijos" : "Costo de producción"}
+            {cantidad > 1 ? ` · ${cantidad} unidades` : ""}
           </p>
         </div>
         <p className="text-3xl font-bold text-white">

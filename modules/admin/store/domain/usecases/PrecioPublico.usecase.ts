@@ -19,6 +19,21 @@ export function redondearPrecioCerrado(precio: number): number {
 }
 
 /**
+ * Precio de venta de un producto del catálogo, igual en el admin y en el sitio:
+ * el precio fijo del tamaño elegido (o del producto) si existe y se usa; si no,
+ * el sugerido redondeado al siguiente múltiplo de $5.
+ */
+export function precioVentaProducto(
+  producto: Pick<Producto, "precioEstablecido" | "tamanosFijos">,
+  precioSugerido: number,
+  tamanoFijoId: string | null | undefined,
+  usarEstablecido = true,
+): number {
+  const fijo = usarEstablecido ? getPrecioEstablecidoEfectivo(producto, tamanoFijoId) : null;
+  return fijo ?? (precioSugerido > 0 ? redondearPrecioCerrado(precioSugerido) : 0);
+}
+
+/**
  * Precio a mostrar en el catálogo público: el precio fijo del producto (o de
  * su tamaño predeterminado) si lo tiene; si no, el sugerido.
  */

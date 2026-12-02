@@ -14,6 +14,8 @@ import { buildOrdenClienteHtml } from "@/core/helpers/generarPDF";
 import ProductoModal from "@/modules/cake/presentation/components/ProductoModal";
 import CookieModal from "./CookieModal";
 import type { GalletaPublica } from "./Cookies";
+import { DireccionAutocomplete } from "@/core/components/DireccionAutocomplete";
+import { COSTO_ENVIO_DOMICILIO } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
 
 interface Props {
   open: boolean;
@@ -49,7 +51,8 @@ const TagIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const COSTO_ENVIO = 30;
+/** Servicio a domicilio: solo se cobra si el cliente lo elige. */
+const COSTO_ENVIO = COSTO_ENVIO_DOMICILIO;
 
 /** Montos del carrito: sin decimales si son enteros, con centavos si no (p. ej. cashback). */
 function montoCarrito(n: number): string {
@@ -134,6 +137,7 @@ export function CartDrawerPublic({ open, onClose }: Props) {
 
   // Delivery date & address
   const [fechaEntrega, setFechaEntrega]         = useState("");
+  const [aDomicilio, setADomicilio]             = useState(false);
   const [direcciones, setDirecciones]           = useState<DireccionItem[]>([]);
   const [selectedDirId, setSelectedDirId]       = useState<string>(""); // "" = none, "new" = form
   const [showAddressForm, setShowAddressForm]   = useState(false);
@@ -280,15 +284,19 @@ export function CartDrawerPublic({ open, onClose }: Props) {
 
   async function generarOrden() {
     if (!isUser || items.length === 0) return;
+    const direccionEntrega = aDomicilio ? getDireccionTexto() : null;
+    if (aDomicilio && !direccionEntrega) {
+      setOrdenError("Elige o guarda la dirección para el servicio a domicilio.");
+      return;
+    }
     setGenerando(true);
     setOrdenError(null);
-    const direccionEntrega = getDireccionTexto();
     try {
       const res = await fetch("/api/club/ordenes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items, cupones, subtotal, descuentoTotal, total: total + COSTO_ENVIO,
+          items, cupones, subtotal, descuentoTotal, total: total + envio,
           // El servidor decide cuánto cashback aplica según el saldo real.
           usarCashback: usarCashback && saldoCashback > 0,
           fechaEntrega: fechaEntrega || null,
@@ -301,7 +309,7 @@ export function CartDrawerPublic({ open, onClose }: Props) {
       setOrdenSnapshot({
         items: [...items], subtotal,
         descuentoTotal: descuentoTotal + Number(data.cashbackAplicado ?? 0),
-        total: Number(data.total ?? total + COSTO_ENVIO),
+        total: Number(data.total ?? total + envio),
         fechaEntrega: fechaEntrega || null,
         direccionEntrega,
       });
@@ -359,7 +367,8 @@ export function CartDrawerPublic({ open, onClose }: Props) {
   }
 
   /* ── Cashback como descuento sobre el total con envío ── */
-  const totalConEnvio = total + COSTO_ENVIO;
+  const envio = aDomicilio ? COSTO_ENVIO : 0;
+  const totalConEnvio = total + envio;
   const cashbackUsado = isUser && usarCashback ? Math.min(saldoCashback, totalConEnvio) : 0;
   const totalAPagar = Math.max(0, totalConEnvio - cashbackUsado);
 
@@ -600,11 +609,34 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                       </div>
                     )}
 
-                    {/* Domicilio de entrega */}
-                    {isUser && (
+                    {/* Servicio a domicilio (opcional, con costo) */}
+                    <label className="flex items-center justify-between gap-3 rounded-xl bg-[#FFF7F0] border border-[#f0e0d0] px-3 py-2 cursor-pointer select-none">
+                      <span className="text-sm text-[#6B3E26]">
+                        Servicio a domicilio
+                        <span className="block text-xs text-[#AA6A42]/70">
+                          {aDomicilio ? `Se suman $${COSTO_ENVIO} de envío` : `+$${COSTO_ENVIO} · si no, recoges tu pedido`}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={aDomicilio}
+                        aria-label="Servicio a domicilio"
+                        onClick={() => {
+                          setADomicilio((v) => !v);
+                          setOrdenError(null);
+                        }}
+                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${aDomicilio ? "bg-[#c0607a]" : "bg-[#e0c9b0]"}`}
+                      >
+                        <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${aDomicilio ? "translate-x-5" : "translate-x-0"}`} />
+                      </button>
+                    </label>
+
+                    {/* Dirección de entrega (solo con servicio a domicilio) */}
+                    {isUser && aDomicilio && (
                       <div>
                         <p className="text-[11px] font-semibold text-[#7b2d42] uppercase tracking-wider mb-1.5">
-                          Domicilio de entrega (opcional)
+                          Dirección de entrega
                         </p>
 
                         <select
@@ -615,7 +647,7 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                           }}
                           className="w-full border border-[#e8c4a0] rounded-lg px-3 py-1.5 text-sm text-[#3A1F14] bg-white outline-none focus:border-[#c0607a] transition-colors font-body"
                         >
-                          <option value="">— Sin domicilio —</option>
+                          <option value="">— Elige una dirección —</option>
                           {direcciones.map((d) => (
                             <option key={d.id} value={d.id}>
                               {d.alias} — {d.calle}{d.colonia ? `, ${d.colonia}` : ""}
@@ -633,12 +665,16 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                               onChange={(e) => setAddAlias(e.target.value)}
                               className="border border-[#e8c4a0] rounded-lg px-3 py-1.5 text-sm text-[#3A1F14] bg-white outline-none focus:border-[#c0607a] transition-colors font-body"
                             />
-                            <input
-                              type="text"
+                            <DireccionAutocomplete
                               placeholder="Calle y número *"
                               value={addCalle}
-                              onChange={(e) => setAddCalle(e.target.value)}
-                              className="border border-[#e8c4a0] rounded-lg px-3 py-1.5 text-sm text-[#3A1F14] bg-white outline-none focus:border-[#c0607a] transition-colors font-body"
+                              onChange={setAddCalle}
+                              onSelect={(d) => {
+                                if (d.colonia) setAddColonia(d.colonia);
+                                if (d.ciudad) setAddCiudad(d.ciudad);
+                                if (d.cp) setAddCp(d.cp);
+                              }}
+                              className="w-full border border-[#e8c4a0] rounded-lg px-3 py-1.5 text-sm text-[#3A1F14] bg-white outline-none focus:border-[#c0607a] transition-colors font-body"
                             />
                             <div className="flex gap-1.5">
                               <input
@@ -719,10 +755,12 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                           <span>−${globalDisc.toFixed(0)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between text-sm text-[#AA6A42]/70">
-                        <span>Envío</span>
-                        <span>${COSTO_ENVIO}</span>
-                      </div>
+                      {aDomicilio && (
+                        <div className="flex justify-between text-sm text-[#AA6A42]/70">
+                          <span>Servicio a domicilio</span>
+                          <span>${COSTO_ENVIO}</span>
+                        </div>
+                      )}
                       {isUser && saldoCashback > 0 && (
                         <label className="flex items-center justify-between gap-3 rounded-xl bg-[#FFF7F0] border border-[#f0e0d0] px-3 py-2 mt-1 cursor-pointer select-none">
                           <span className="text-sm text-[#6B3E26]">
