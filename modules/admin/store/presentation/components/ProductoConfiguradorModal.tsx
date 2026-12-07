@@ -164,7 +164,12 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
     : null;
   const precioEstablecidoEfectivo =
     producto && catalogo && desglose
-      ? precioFijoAjustado(producto, catalogo, { tamanoFijoId }, desglose.precioSugerido)
+      ? precioFijoAjustado(
+          producto,
+          catalogo,
+          { opciones, diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null, tamanoFijoId },
+          desglose.precioSugerido,
+        )
       : precioEstablecidoBase;
   const establecidoAjustado =
     precioEstablecidoBase != null && precioEstablecidoEfectivo !== precioEstablecidoBase;

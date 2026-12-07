@@ -5,6 +5,7 @@ import {
   getTamanoPredeterminado,
   OPCIONES_VACIAS,
   type Producto,
+  type ProductoOpciones,
 } from "../entities/Producto.entity";
 import {
   normalizeOpciones,
@@ -56,27 +57,85 @@ function sugeridoDeReferencia(
 }
 
 /**
- * Precio fijo ajustado a lo que el cliente armó en el configurador. El precio
- * fijo vale para la configuración por defecto (opciones por defecto, medida
- * base o el tamaño elegido); si cambia el diámetro/personas o las opciones, se
- * escala en la misma proporción que el precio sugerido y se redondea al
- * siguiente múltiplo de $5. Sin cambios devuelve el precio fijo tal cual.
+ * Huella de unas opciones: misma huella = mismas características. No depende
+ * del orden de las filas, ignora filas sin elegir y toma factor 1 / cantidad
+ * vacía como el valor normal, para que volver a poner lo mismo dé lo mismo.
+ */
+export function huellaOpciones(raw: Partial<ProductoOpciones> | null | undefined): string {
+  const o = normalizeOpciones({ ...OPCIONES_VACIAS, ...(raw ?? {}) }) as ProductoOpciones;
+  const num = (n: number | null | undefined, porDefecto: number | null) =>
+    n == null || !Number.isFinite(Number(n)) ? porDefecto : Math.round(Number(n) * 1000) / 1000;
+  const orden = (xs: string[]) => [...xs].sort();
+  return JSON.stringify({
+    coberturas: orden(
+      o.coberturas
+        .filter((c) => c.coberturaId)
+        .map((c) => `${c.coberturaId}|${c.saborCoberturaId ?? ""}|${num(c.factor, 1)}`),
+    ),
+    rellenos: orden(
+      o.rellenos
+        .filter((r) => r.rellenoId)
+        .map((r) => `${r.rellenoId}|${r.saborRellenoId ?? ""}|${num(r.factor, 1)}`),
+    ),
+    toppings: orden(
+      o.toppings.filter((t) => t.ingredienteId).map((t) => `${t.ingredienteId}|${num(t.cantidad, null) ?? ""}`),
+    ),
+    jarabeId: o.jarabeId || null,
+    saborJarabeId: o.jarabeId ? o.saborJarabeId || null : null,
+    humedadJarabe: o.jarabeId ? o.humedadJarabe ?? null : null,
+    licorId: o.licorId || null,
+    empaqueIds: orden(o.empaqueIds.filter(Boolean)),
+    ornamentos: orden(
+      o.ornamentos.filter((x) => x.ornamentoId).map((x) => `${x.ornamentoId}|${num(x.cantidad, 1)}`),
+    ),
+  });
+}
+
+/** Tamaño al que pertenece el precio fijo: el elegido si trae precio propio; si no, el predeterminado. */
+function tamanoDelPrecioFijo(producto: Producto, tamanoFijoId: string | null | undefined): string | null {
+  const tamano = producto.tamanosFijos.find((t) => t.id === tamanoFijoId);
+  return tamano?.precioEstablecido != null ? tamano.id : (getTamanoPredeterminado(producto)?.id ?? null);
+}
+
+/**
+ * ¿Es exactamente la configuración a la que corresponde el precio fijo?
+ * Opciones por defecto del producto, a su medida base (si se elige diámetro)
+ * y en el tamaño al que pertenece el precio (si tiene tamaños fijos).
+ */
+export function esConfiguracionDelPrecioFijo(
+  producto: Producto,
+  config: Pick<ProductoConfiguracion, "opciones" | "diametroCm" | "tamanoFijoId">,
+): boolean {
+  if (producto.permiteMedidaPersonalizada && producto.medidaBaseCm) {
+    const d = config.diametroCm ?? producto.medidaBaseCm;
+    if (Math.abs(d - producto.medidaBaseCm) > 0.01) return false;
+  }
+  if (producto.tamanosFijos.length > 0) {
+    const elegido = config.tamanoFijoId ?? getTamanoPredeterminado(producto)?.id ?? null;
+    if (elegido !== tamanoDelPrecioFijo(producto, elegido)) return false;
+  }
+  return huellaOpciones(config.opciones) === huellaOpciones(producto.opcionesDefault);
+}
+
+/**
+ * Precio fijo ajustado a lo que el cliente armó en el configurador.
+ * - Con las características por defecto (ver `esConfiguracionDelPrecioFijo`)
+ *   es SIEMPRE el precio fijo, sin importar cómo cambien los costos.
+ * - Si cambia el diámetro/personas, el tamaño o cualquier opción, se escala en
+ *   la misma proporción que el precio sugerido y se redondea al siguiente
+ *   múltiplo de $5.
  * null si el producto (o su tamaño) no tiene precio fijo.
  */
 export function precioFijoAjustado(
   producto: Producto,
   catalogo: PastelConfigCatalogo,
-  config: Pick<ProductoConfiguracion, "tamanoFijoId">,
+  config: Pick<ProductoConfiguracion, "opciones" | "diametroCm" | "tamanoFijoId">,
   precioSugerido: number,
 ): number | null {
   const fijo = getPrecioEstablecidoEfectivo(producto, config.tamanoFijoId);
   if (fijo == null) return null;
-  // El precio fijo es del tamaño elegido si ese tamaño trae el suyo; si no, es
-  // el del producto, que corresponde a su tamaño predeterminado.
-  const tamano = producto.tamanosFijos.find((t) => t.id === config.tamanoFijoId);
-  const tamanoDelFijo =
-    tamano?.precioEstablecido != null ? tamano.id : (getTamanoPredeterminado(producto)?.id ?? null);
-  const referencia = sugeridoDeReferencia(producto, catalogo, tamanoDelFijo);
+  if (esConfiguracionDelPrecioFijo(producto, config)) return fijo;
+  const referencia = sugeridoDeReferencia(producto, catalogo, tamanoDelPrecioFijo(producto, config.tamanoFijoId));
   if (referencia <= 0 || precioSugerido <= 0) return fijo;
   const proporcion = precioSugerido / referencia;
   // Diferencias de centavos (redondeos) no deben mover el precio fijo.
@@ -92,7 +151,7 @@ export function precioFijoAjustado(
 export function precioVentaConfigurado(
   producto: Producto,
   catalogo: PastelConfigCatalogo,
-  config: Pick<ProductoConfiguracion, "tamanoFijoId">,
+  config: Pick<ProductoConfiguracion, "opciones" | "diametroCm" | "tamanoFijoId">,
   precioSugerido: number,
 ): number {
   return (

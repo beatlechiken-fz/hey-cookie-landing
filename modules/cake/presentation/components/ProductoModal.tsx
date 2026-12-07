@@ -336,7 +336,12 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
   // para la configuración por defecto y se ajusta en proporción si cambian el
   // tamaño o las opciones; sin precio fijo, el sugerido redondeado a $5.
   const precioBase = desglose && catalogo
-    ? precioVentaConfigurado(producto, catalogo, { tamanoFijoId }, desglose.precioSugerido)
+    ? precioVentaConfigurado(
+        producto,
+        catalogo,
+        { opciones, diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null, tamanoFijoId },
+        desglose.precioSugerido,
+      )
     : (getPrecioEstablecidoEfectivo(producto, tamanoFijoId) ?? 0);
   const subtotal = precioBase * cantidad;
   const descuento = cuponAplicado ? calcularDescuentoCupon(cuponAplicado.cupon, subtotal) : 0;
