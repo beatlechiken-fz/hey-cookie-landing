@@ -26,6 +26,10 @@ export interface ResumenBeneficiosCliente {
   puntos: number;
   /** Órdenes pagadas o entregadas. */
   compras: number;
+  /** Suma del total de esas compras. */
+  totalGastado: number;
+  /** Fecha (created_at) de la compra pagada más reciente. */
+  ultimaCompra: string | null;
   cupones: CuponDeCliente[];
 }
 

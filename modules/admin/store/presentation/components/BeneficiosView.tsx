@@ -11,7 +11,7 @@ import { CuponesView } from "./CuponesView";
 import { BeneficiosAutomaticosSection } from "./BeneficiosAutomaticosSection";
 import { BeneficiosClientesSection } from "./BeneficiosClientesSection";
 
-type Tab = "cupones" | "automaticos" | "clientes";
+export type Tab = "cupones" | "automaticos" | "clientes";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "automaticos", label: "Beneficios automáticos" },
@@ -19,8 +19,8 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "clientes", label: "Puntos por cliente" },
 ];
 
-export function BeneficiosView() {
-  const [tab, setTab] = useState<Tab>("automaticos");
+export function BeneficiosView({ tabInicial = "automaticos" }: { tabInicial?: Tab }) {
+  const [tab, setTab] = useState<Tab>(tabInicial);
 
   return (
     <div className="flex flex-col gap-5">

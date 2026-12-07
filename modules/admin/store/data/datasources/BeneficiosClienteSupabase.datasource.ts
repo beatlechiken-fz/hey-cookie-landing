@@ -26,27 +26,39 @@ export class BeneficiosClienteSupabaseDatasource {
     }
   }
 
-  async resumen(): Promise<ResumenBeneficiosCliente[]> {
+  /** Resumen de todos los clientes activos, o solo de `clienteId` (aunque esté inactivo). */
+  async resumen(clienteId?: string): Promise<ResumenBeneficiosCliente[]> {
+    type FilaCupon = { cliente_id: string; usado: boolean; usado_en: string | null; cupones: Parameters<typeof cuponToEntity>[0] | null };
     const [clientes, movimientos, asignados, compras] = await Promise.all([
-      this.todas<{ id: string; nombre: string; telefono: string | null; email: string | null }>((a, b) =>
-        this.db.from("clientes").select("id, nombre, telefono, email").eq("activo", true).order("nombre").range(a, b),
-      ),
-      this.todas<{ cliente_id: string; monto: number | string }>((a, b) =>
-        this.db.from("cashback_movimientos").select("cliente_id, monto").order("id").range(a, b),
-      ),
-      this.todas<{ cliente_id: string; usado: boolean; usado_en: string | null; cupones: Parameters<typeof cuponToEntity>[0] | null }>((a, b) =>
-        this.db.from("cupon_clientes").select("cliente_id, usado, usado_en, cupones(*)").order("cliente_id").range(a, b),
-      ),
-      this.todas<{ cliente_id: string }>((a, b) =>
-        this.db.from("ordenes").select("cliente_id").in("status", ["pagado", "entregado"]).not("cliente_id", "is", null).order("id").range(a, b),
-      ),
+      this.todas<{ id: string; nombre: string; telefono: string | null; email: string | null }>((a, b) => {
+        const q = this.db.from("clientes").select("id, nombre, telefono, email");
+        return (clienteId ? q.eq("id", clienteId) : q.eq("activo", true)).order("nombre").range(a, b);
+      }),
+      this.todas<{ cliente_id: string; monto: number | string }>((a, b) => {
+        const q = this.db.from("cashback_movimientos").select("cliente_id, monto");
+        return (clienteId ? q.eq("cliente_id", clienteId) : q).order("id").range(a, b);
+      }),
+      this.todas<FilaCupon>((a, b) => {
+        const q = this.db.from("cupon_clientes").select("cliente_id, usado, usado_en, cupones(*)");
+        return (clienteId ? q.eq("cliente_id", clienteId) : q).order("cupon_id").range(a, b);
+      }),
+      this.todas<{ cliente_id: string; total: number | string; created_at: string }>((a, b) => {
+        const q = this.db.from("ordenes").select("cliente_id, total, created_at").in("status", ["pagado", "entregado"]);
+        return (clienteId ? q.eq("cliente_id", clienteId) : q.not("cliente_id", "is", null)).order("id").range(a, b);
+      }),
     ]);
 
     const puntos = new Map<string, number>();
     for (const m of movimientos) puntos.set(m.cliente_id, (puntos.get(m.cliente_id) ?? 0) + Number(m.monto));
 
-    const numCompras = new Map<string, number>();
-    for (const o of compras) numCompras.set(o.cliente_id, (numCompras.get(o.cliente_id) ?? 0) + 1);
+    const numCompras = new Map<string, { n: number; total: number; ultima: string | null }>();
+    for (const o of compras) {
+      const acc = numCompras.get(o.cliente_id) ?? { n: 0, total: 0, ultima: null };
+      acc.n += 1;
+      acc.total += Number(o.total);
+      if (!acc.ultima || o.created_at > acc.ultima) acc.ultima = o.created_at;
+      numCompras.set(o.cliente_id, acc);
+    }
 
     const ahora = new Date();
     const cupones = new Map<string, ResumenBeneficiosCliente["cupones"]>();
@@ -72,7 +84,9 @@ export class BeneficiosClienteSupabaseDatasource {
       telefono: c.telefono || null,
       email: c.email || null,
       puntos: redondear(puntos.get(c.id) ?? 0),
-      compras: numCompras.get(c.id) ?? 0,
+      compras: numCompras.get(c.id)?.n ?? 0,
+      totalGastado: redondear(numCompras.get(c.id)?.total ?? 0),
+      ultimaCompra: numCompras.get(c.id)?.ultima ?? null,
       cupones: cupones.get(c.id) ?? [],
     }));
   }

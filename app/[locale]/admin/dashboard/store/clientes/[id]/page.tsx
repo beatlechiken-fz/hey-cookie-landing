@@ -11,14 +11,18 @@ const PESTANAS: Pestana[] = ["ordenes", "beneficios", "datos"];
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; desde?: string }>;
 }
 
 export default async function ClienteDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { tab } = await searchParams;
+  const { tab, desde } = await searchParams;
   const pestanaInicial = PESTANAS.find((p) => p === tab);
   return (
-    <ClienteDetailView clienteId={id} pestanaInicial={pestanaInicial} />
+    <ClienteDetailView
+      clienteId={id}
+      pestanaInicial={pestanaInicial}
+      desde={desde === "beneficios" ? "beneficios" : undefined}
+    />
   );
 }

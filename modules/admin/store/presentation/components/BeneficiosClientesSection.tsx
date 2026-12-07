@@ -4,7 +4,7 @@
 // Pestaña "Clientes" de Beneficios: cuántos puntos (saldo de cashback,
 // 1 punto = $1) y qué cupones tiene cada cliente. Clic en un cliente abre su ficha.
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useBeneficiosClientes } from "../hooks/useBeneficiosClientes";
 import type {
   CuponDeCliente,
@@ -81,7 +81,7 @@ export function BeneficiosClientesSection() {
   const router = useRouter();
   const { clientes, total, isLoading, error, search, setSearch, reload } = useBeneficiosClientes();
 
-  const abrir = (c: ResumenBeneficiosCliente) => router.push(`/admin/dashboard/store/clientes/${c.clienteId}?tab=beneficios`);
+  const abrir = (c: ResumenBeneficiosCliente) => router.push(`/admin/dashboard/store/clientes/${c.clienteId}?tab=beneficios&desde=beneficios`);
   const totalPuntos = clientes.reduce((s, c) => s + c.puntos, 0);
   const disponibles = clientes.reduce(
     (s, c) => s + c.cupones.filter((x) => x.estado === "disponible").length,

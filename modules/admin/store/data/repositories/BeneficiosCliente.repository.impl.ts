@@ -9,4 +9,9 @@ export class BeneficiosClienteRepositoryImpl implements BeneficiosClienteReposit
   resumen() {
     return this.ds.resumen();
   }
+
+  async resumenDeCliente(clienteId: string) {
+    const [r] = await this.ds.resumen(clienteId);
+    return r ?? null;
+  }
 }

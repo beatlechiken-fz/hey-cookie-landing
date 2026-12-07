@@ -12,6 +12,7 @@ import { useUpdateOrdenStatus } from "@/modules/admin/store/presentation/hooks/u
 import { OrdenDetailCard } from "./OrdenDetailCard";
 import { ClienteCuponesSection } from "./ClienteCuponesSection";
 import { ClientePuntosSection } from "./ClientePuntosSection";
+import { ClienteResumenHeader } from "./ClienteResumenHeader";
 import { ClienteModal } from "./ClienteModal";
 import { ClienteEnlaceEdicionSection } from "./ClienteEnlaceEdicionSection";
 import { ClienteClubQrSection } from "./ClienteClubQrSection";
@@ -31,9 +32,11 @@ interface Props {
   clienteId: string;
   /** Pestaña con la que abre la ficha (ej. "beneficios" al venir de Beneficios). */
   pestanaInicial?: Pestana;
+  /** De dónde se llegó: "beneficios" hace que "Volver" regrese a Beneficios → Puntos por cliente. */
+  desde?: "beneficios";
 }
 
-export function ClienteDetailView({ clienteId, pestanaInicial = "ordenes" }: Props) {
+export function ClienteDetailView({ clienteId, pestanaInicial = "ordenes", desde }: Props) {
   const router = useRouter();
   const { cliente, loading, error, update } = useCliente(clienteId);
   const {
@@ -99,7 +102,13 @@ export function ClienteDetailView({ clienteId, pestanaInicial = "ordenes" }: Pro
     <div className="flex flex-col gap-5">
       {/* Back */}
       <button
-        onClick={() => router.push("/admin/dashboard/store/clientes")}
+        onClick={() =>
+          router.push(
+            desde === "beneficios"
+              ? "/admin/dashboard/store/beneficios?tab=clientes"
+              : "/admin/dashboard/store/clientes",
+          )
+        }
         className="flex items-center gap-1.5 text-[13px] text-hc-muted hover:text-hc-rose transition self-start"
       >
         <svg
@@ -113,8 +122,10 @@ export function ClienteDetailView({ clienteId, pestanaInicial = "ordenes" }: Pro
         >
           <path d="m15 18-6-6 6-6" />
         </svg>
-        Volver a clientes
+        {desde === "beneficios" ? "Volver a beneficios" : "Volver a clientes"}
       </button>
+
+      <ClienteResumenHeader cliente={cliente} />
 
       {/* Pestañas */}
       <div className="flex flex-wrap items-center justify-between gap-3">
