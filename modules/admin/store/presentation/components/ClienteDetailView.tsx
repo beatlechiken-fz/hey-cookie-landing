@@ -11,6 +11,7 @@ import { useOrdenesByCliente } from "../hooks/useOrdenesByCliente";
 import { useUpdateOrdenStatus } from "@/modules/admin/store/presentation/hooks/useOrdenes";
 import { OrdenDetailCard } from "./OrdenDetailCard";
 import { ClienteCuponesSection } from "./ClienteCuponesSection";
+import { ClientePuntosSection } from "./ClientePuntosSection";
 import { ClienteModal } from "./ClienteModal";
 import { ClienteEnlaceEdicionSection } from "./ClienteEnlaceEdicionSection";
 import { ClienteClubQrSection } from "./ClienteClubQrSection";
@@ -18,7 +19,7 @@ import type { CreateClienteDTO } from "../../domain/entities/Cliente.entity";
 import type { OrdenStatus } from "@/modules/admin/store/domain/entities/Orden.entity";
 import { useTituloDePagina } from "@/core/components/panel-shell/panelTitulo";
 
-type Pestana = "ordenes" | "beneficios" | "datos";
+export type Pestana = "ordenes" | "beneficios" | "datos";
 
 const PESTANAS: { value: Pestana; label: string }[] = [
   { value: "ordenes", label: "Órdenes" },
@@ -28,9 +29,11 @@ const PESTANAS: { value: Pestana; label: string }[] = [
 
 interface Props {
   clienteId: string;
+  /** Pestaña con la que abre la ficha (ej. "beneficios" al venir de Beneficios). */
+  pestanaInicial?: Pestana;
 }
 
-export function ClienteDetailView({ clienteId }: Props) {
+export function ClienteDetailView({ clienteId, pestanaInicial = "ordenes" }: Props) {
   const router = useRouter();
   const { cliente, loading, error, update } = useCliente(clienteId);
   const {
@@ -45,8 +48,8 @@ export function ClienteDetailView({ clienteId }: Props) {
   const { updateStatus } = useUpdateOrdenStatus();
 
   const [editOpen, setEditOpen] = useState(false);
-  // Órdenes es siempre la pestaña inicial.
-  const [pestana, setPestana] = useState<Pestana>("ordenes");
+  // Órdenes es la pestaña inicial, salvo que la ruta pida otra (?tab=).
+  const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [tab, setTab] = useState<"todas" | "cotizaciones" | "ordenes" | "canceladas">("todas");
 
   // Una orden nueva desde el carrito aparece en su lista sin recargar.
@@ -182,8 +185,13 @@ export function ClienteDetailView({ clienteId }: Props) {
         </div>
       )}
 
-      {/* Cupones y demás beneficios asignados */}
-      {pestana === "beneficios" && <ClienteCuponesSection clienteId={cliente.id} />}
+      {/* Puntos (cashback) y cupones asignados */}
+      {pestana === "beneficios" && (
+        <div className="flex flex-col gap-6">
+          <ClientePuntosSection clienteId={cliente.id} />
+          <ClienteCuponesSection clienteId={cliente.id} />
+        </div>
+      )}
 
       {/* Arriba datos + enlace de actualización; abajo la tarjeta del club a todo lo ancho */}
       {pestana === "datos" && (

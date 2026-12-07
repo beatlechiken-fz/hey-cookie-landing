@@ -81,7 +81,7 @@ export function BeneficiosClientesSection() {
   const router = useRouter();
   const { clientes, total, isLoading, error, search, setSearch, reload } = useBeneficiosClientes();
 
-  const abrir = (c: ResumenBeneficiosCliente) => router.push(`/admin/dashboard/store/clientes/${c.clienteId}`);
+  const abrir = (c: ResumenBeneficiosCliente) => router.push(`/admin/dashboard/store/clientes/${c.clienteId}?tab=beneficios`);
   const totalPuntos = clientes.reduce((s, c) => s + c.puntos, 0);
   const disponibles = clientes.reduce(
     (s, c) => s + c.cupones.filter((x) => x.estado === "disponible").length,
