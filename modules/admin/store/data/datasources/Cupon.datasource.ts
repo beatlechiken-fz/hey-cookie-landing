@@ -10,7 +10,7 @@ import type {
 const TABLE = "cupones";
 const TABLE_M2M = "cupon_clientes";
 
-function toEntity(row: any): Cupon {
+export function toEntity(row: any): Cupon {
   return {
     id: row.id,
     codigo: row.codigo,
