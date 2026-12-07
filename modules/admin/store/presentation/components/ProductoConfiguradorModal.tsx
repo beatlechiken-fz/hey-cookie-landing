@@ -20,7 +20,7 @@ import {
   getPrecioEstablecidoEfectivo,
   type Producto,
 } from "../../domain/entities/Producto.entity";
-import { precioVentaProducto } from "../../domain/usecases/PrecioPublico.usecase";
+import { precioFijoAjustado, precioVentaProducto } from "../../domain/usecases/PrecioPublico.usecase";
 
 type SeccionId =
   | "tamano"
@@ -157,10 +157,17 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
   const [usarPrecioEstablecido, setUsarPrecioEstablecido] = useState(true);
 
   // Precio establecido efectivo: el de la variante de tamaño elegida si
-  // define uno propio, si no el del producto.
-  const precioEstablecidoEfectivo = producto
+  // define uno propio, si no el del producto; ajustado en proporción si el
+  // tamaño o las opciones difieren de los por defecto (misma regla que el sitio).
+  const precioEstablecidoBase = producto
     ? getPrecioEstablecidoEfectivo(producto, tamanoFijoId)
     : null;
+  const precioEstablecidoEfectivo =
+    producto && catalogo && desglose
+      ? precioFijoAjustado(producto, catalogo, { tamanoFijoId }, desglose.precioSugerido)
+      : precioEstablecidoBase;
+  const establecidoAjustado =
+    precioEstablecidoBase != null && precioEstablecidoEfectivo !== precioEstablecidoBase;
 
   // Cuando cambia el producto, resetear la selección de precio
   // Si el producto (o su variante) tiene precio establecido, lo preseleccionamos
@@ -689,8 +696,10 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
                                   >
                                     ${precioEstablecidoEfectivo!.toFixed(2)}
                                   </span>
-                                  <span className="text-[10px] text-hc-soft mt-0.5">
-                                    Definido manualmente
+                                  <span className="text-[11px] text-hc-soft mt-0.5">
+                                    {establecidoAjustado
+                                      ? `Fijo $${precioEstablecidoBase!.toFixed(0)}, ajustado al tamaño y opciones`
+                                      : "Definido manualmente"}
                                   </span>
                                 </button>
                               </div>

@@ -20,7 +20,7 @@ import {
 } from "@/modules/admin/store/domain/usecases/IncluyeProducto.usecase";
 import { desglosePrecioCliente } from "@/modules/admin/store/domain/usecases/DesglosePrecioCliente.usecase";
 import type { OrdenCuponAplicado } from "@/modules/admin/store/domain/entities/Orden.entity";
-import { precioVentaProducto } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
+import { precioVentaConfigurado } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
 import type { Cupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 import { calcularDescuentoCupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 
@@ -332,11 +332,11 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
   }, [onClose, reset]);
 
   // ── Precio final ────────────────────────────────────────────────────────────
-  // Misma regla que las tarjetas del catálogo: precio fijo (del producto o del
-  // tamaño elegido) si lo tiene; si no, el sugerido redondeado al siguiente
-  // múltiplo de $5.
-  const precioBase = desglose
-    ? precioVentaProducto(producto, desglose.precioSugerido, tamanoFijoId)
+  // Misma regla que el admin: el precio fijo (del producto o del tamaño) vale
+  // para la configuración por defecto y se ajusta en proporción si cambian el
+  // tamaño o las opciones; sin precio fijo, el sugerido redondeado a $5.
+  const precioBase = desglose && catalogo
+    ? precioVentaConfigurado(producto, catalogo, { tamanoFijoId }, desglose.precioSugerido)
     : (getPrecioEstablecidoEfectivo(producto, tamanoFijoId) ?? 0);
   const subtotal = precioBase * cantidad;
   const descuento = cuponAplicado ? calcularDescuentoCupon(cuponAplicado.cupon, subtotal) : 0;
@@ -616,6 +616,34 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
                       <div className="rounded-xl bg-[#FFF7F0] border border-[#f0e0d0] px-4 py-3">
                         <p className="text-xs text-[#6B3E26]">
                           Tamaño único{producto.medidaBaseCm ? ` (${producto.medidaBaseCm}cm)` : ""}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Lo que falta por personalizar: en celular la barra de pasos
+                        no se ve completa y parecía que el tamaño era todo. */}
+                    {pasos.length > 2 && (
+                      <div className="rounded-xl border border-[#f0e0d0] bg-[#FFF7F0] px-4 py-3">
+                        <p className="text-xs text-[#6B3E26]">
+                          {producto.permiteMedidaPersonalizada || producto.tamanosFijos.length > 1
+                            ? "El precio se ajusta al tamaño que elijas. "
+                            : ""}
+                          También puedes personalizar:
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {pasos.slice(1, -1).map((p, i) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => irAPaso(i + 1)}
+                              className="rounded-full border border-[#e8c4a0] bg-white px-3 py-1 text-xs font-semibold text-[#A84D66] hover:bg-[#FFF0E6] transition cursor-pointer"
+                            >
+                              {p.label}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-2 text-xs text-[#6B3E26]/80">
+                          O toca «Agregar» para llevarlo como viene.
                         </p>
                       </div>
                     )}
