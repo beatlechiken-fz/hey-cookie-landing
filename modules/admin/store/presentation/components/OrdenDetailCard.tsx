@@ -9,7 +9,6 @@ import type {
   OrdenStatus,
 } from "@/modules/admin/store/domain/entities/Orden.entity";
 import {
-  ORDEN_STATUS_LABELS,
   ORDEN_STATUS_EDITABLES,
   ORDEN_STATUS_FINANZAS,
 } from "@/modules/admin/store/domain/entities/Orden.entity";
@@ -18,7 +17,6 @@ import { OrdenStatusBadge } from "./OrdenStatusBadge";
 import { resumenProductos } from "@/core/helpers/ordenesResumen";
 import { formatFechaCalendario } from "@/core/helpers/calendario";
 import type { ClienteResumen } from "@/modules/admin/store/domain/entities/Cliente.entity";
-import { OrdenPipeline } from "./OrdenPipeline";
 import { OrdenEstadoControl } from "./OrdenEstadoControl";
 import { OrdenPdfAcciones } from "./OrdenPdfAcciones";
 import { OrdenSeccion } from "./OrdenSeccion";
@@ -95,16 +93,6 @@ const CARGOS_SITIO = cargosPastelArmado("sitio");
 
 /** Orígenes del sitio público: su configuración trae datos que el admin no edita. */
 const ORIGENES_PUBLICOS: CartItemOrigen[] = ["pastel-custom", "producto-modal", "cookie-modal"];
-
-const NEXT_STATUS: Record<OrdenStatus, OrdenStatus | null> = {
-  cotizacion: "en_proceso",
-  en_proceso: "listo_entregar",
-  listo_entregar: "pagado",
-  pagado: "entregado",
-  entregado: null,
-  cancelado: null,
-  test: null,
-};
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("es-MX", {
@@ -493,7 +481,6 @@ export function OrdenDetailCard({
     }
   }
 
-  const nextStatus = NEXT_STATUS[orden.status];
   // Productos en una línea para ubicar la orden sin expandirla (igual que en la lista de órdenes).
   const productos = resumenProductos(orden.items);
 
@@ -1245,10 +1232,8 @@ export function OrdenDetailCard({
             <div className="px-4 pb-4 flex flex-col gap-4 border-t border-hc-line pt-4">
               <OrdenPdfAcciones orden={orden} align="center" />
 
-              {/* Pipeline */}
-              <div className="flex justify-center overflow-x-auto py-1">
-                <OrdenPipeline status={orden.status} />
-              </div>
+              {/* Pipeline: se puede saltar a cualquier estado hacia adelante */}
+              <OrdenEstadoControl status={orden.status} onCambiar={cambiarEstado} updating={updating} />
 
               {bloqueCliente}
               {bloqueFecha}
@@ -1270,29 +1255,19 @@ export function OrdenDetailCard({
               {bloqueError}
               {toggleInventario}
 
-              {/* Acciones de pipeline */}
-              {puedeCancelar && (
-                <div className="flex gap-2">
-                  {nextStatus && (
-                    <button
-                      onClick={() => cambiarEstado(nextStatus)}
-                      disabled={updating}
-                      className="flex-1 py-2 rounded-xl bg-hc-rose text-white text-[13px] font-bold hover:bg-hc-rose-hover disabled:opacity-50 transition"
-                    >
-                      {updating
-                        ? "Actualizando…"
-                        : `Mover a "${ORDEN_STATUS_LABELS[nextStatus]}"`}
-                    </button>
-                  )}
+              {/* Mismo pipeline abajo de los pagos */}
+              <div className="flex flex-col items-center gap-3 border-t border-hc-line pt-4">
+                <OrdenEstadoControl status={orden.status} onCambiar={cambiarEstado} updating={updating} />
+                {puedeCancelar && (
                   <button
                     onClick={() => cambiarEstado("cancelado")}
                     disabled={updating}
                     className="px-4 py-2 rounded-xl border border-red-200 text-red-500 text-[13px] font-semibold hover:bg-red-50 disabled:opacity-50 transition"
                   >
-                    Cancelar
+                    Cancelar {orden.status === "cotizacion" ? "cotización" : "orden"}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </motion.div>
         )}

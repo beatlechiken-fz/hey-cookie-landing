@@ -458,6 +458,8 @@ export function CartDrawer({ open, onClose }: Props) {
               </button>
             </div>
 
+            {/* Un solo scroll: cliente, entrega, productos y totales */}
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
             {/* Prueba: solo fecha de realización y observaciones */}
             {esPrueba && (
               <div className="px-6 py-4 border-b border-hc-line shrink-0 flex flex-col gap-3">
@@ -671,7 +673,7 @@ export function CartDrawer({ open, onClose }: Props) {
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5">
+            <div className="flex-1 px-6 py-5 flex flex-col gap-5">
               {/* Agregar producto */}
               <div className="flex flex-col gap-2">
                 <p className="text-[11px] font-semibold text-hc-soft uppercase tracking-wider">
@@ -1022,6 +1024,7 @@ export function CartDrawer({ open, onClose }: Props) {
                   </div>
                 </>
               )}
+            </div>
             </div>
 
             {/* Footer */}
