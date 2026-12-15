@@ -30,6 +30,7 @@ import {
 } from "@/modules/admin/store/presentation/hooks/useCartStore";
 import { PastelConfiguradorModal } from "./configurador/PastelConfiguradorModal";
 import { GelatinaCotizadorModal } from "./configurador/GelatinaCotizadorModal";
+import { KitGalletasConfiguradorModal } from "./configurador/KitGalletasConfiguradorModal";
 import { PersonalizadoConfiguradorModal } from "./configurador/PersonalizadoConfiguradorModal";
 import { ProductoConfiguradorModal } from "./ProductoConfiguradorModal";
 import { ProductoPickerModal } from "./ProductoPickerModal";
@@ -84,6 +85,8 @@ const ORIGENES_ADMIN_EDITABLES: CartItemOrigen[] = [
   "pastel-configurador",
   "gelatina-configurador",
   "producto-configurador",
+  "personalizado-configurador",
+  "kit-galletas-configurador",
   "pastel-custom",
   "producto-modal",
   "cookie-modal",
@@ -188,6 +191,7 @@ export function OrdenDetailCard({
     | "pastel-configurador"
     | "gelatina-configurador"
     | "personalizado-configurador"
+    | "kit-galletas-configurador"
     | "producto-configurador"
     | null
   >(null);
@@ -294,6 +298,7 @@ export function OrdenDetailCard({
     | "pastel-configurador"
     | "gelatina-configurador"
     | "personalizado-configurador"
+    | "kit-galletas-configurador"
     | "custom"
     | null
   >(null);
@@ -361,7 +366,8 @@ export function OrdenDetailCard({
     if (
       origen === "pastel-configurador" ||
       origen === "gelatina-configurador" ||
-      origen === "personalizado-configurador"
+      origen === "personalizado-configurador" ||
+      origen === "kit-galletas-configurador"
     ) {
       setEditingOrigen(origen);
       setEditingOrdenItem(item);
@@ -713,6 +719,10 @@ export function OrdenDetailCard({
                       onClick: () => setAddingOrigen("personalizado-configurador"),
                     },
                     {
+                      label: "Kit de galletas",
+                      onClick: () => setAddingOrigen("kit-galletas-configurador"),
+                    },
+                    {
                       label: "Producto de catálogo",
                       onClick: () => setPickingProducto(true),
                     },
@@ -1045,6 +1055,12 @@ export function OrdenDetailCard({
       editItem={editingOrigen === "personalizado-configurador" ? toCartItemShape(editingOrdenItem!) : null}
       onSave={handleSaveItem}
     />
+    <KitGalletasConfiguradorModal
+      open={editingOrigen === "kit-galletas-configurador"}
+      onClose={closeEditModal}
+      editItem={editingOrigen === "kit-galletas-configurador" ? toCartItemShape(editingOrdenItem!) : null}
+      onSave={handleSaveItem}
+    />
     <ProductoConfiguradorModal
       producto={editingOrigen === "producto-configurador" ? editProducto : null}
       onClose={closeEditModal}
@@ -1065,6 +1081,11 @@ export function OrdenDetailCard({
     />
     <PersonalizadoConfiguradorModal
       open={addingOrigen === "personalizado-configurador"}
+      onClose={() => setAddingOrigen(null)}
+      onSave={handleAddItem}
+    />
+    <KitGalletasConfiguradorModal
+      open={addingOrigen === "kit-galletas-configurador"}
       onClose={() => setAddingOrigen(null)}
       onSave={handleAddItem}
     />

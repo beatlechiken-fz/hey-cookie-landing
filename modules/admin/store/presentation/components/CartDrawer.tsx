@@ -8,6 +8,7 @@ import { useCartStore, resolveOrigen, type CartItem } from "../hooks/useCartStor
 import { useOrdenes, useValidarCupon } from "../hooks/useOrdenes";
 import { PastelConfiguradorModal } from "./configurador/PastelConfiguradorModal";
 import { GelatinaCotizadorModal } from "./configurador/GelatinaCotizadorModal";
+import { KitGalletasConfiguradorModal } from "./configurador/KitGalletasConfiguradorModal";
 import { PersonalizadoConfiguradorModal } from "./configurador/PersonalizadoConfiguradorModal";
 import { ProductoConfiguradorModal } from "./ProductoConfiguradorModal";
 import { ProductoPickerModal } from "./ProductoPickerModal";
@@ -34,7 +35,7 @@ interface Props {
 
 const noSuscribir = () => () => {};
 
-type Agregando = "catalogo" | "pastel" | "gelatina" | "armado" | "libre";
+type Agregando = "catalogo" | "pastel" | "gelatina" | "armado" | "kit" | "libre";
 
 // Formas de sumar productos a la orden sin salir del carrito.
 const OPCIONES_AGREGAR: { key: Agregando; label: string; d: string }[] = [
@@ -42,6 +43,7 @@ const OPCIONES_AGREGAR: { key: Agregando; label: string; d: string }[] = [
   { key: "pastel", label: "Pastel", d: "M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM4 15h16M12 3v4M9 7h6" },
   { key: "gelatina", label: "Gelatina", d: "M4 18h16l-1.5-9.5A2 2 0 0 0 16.5 7h-9a2 2 0 0 0-2 1.5ZM3 21h18" },
   { key: "armado", label: "Armado", d: "M3 7h7v7H3ZM17.5 14a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM4 18h16" },
+  { key: "kit", label: "Kit galletas", d: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9 9h.01M15 10h.01M10 15h.01M14.5 14.5h.01" },
 ];
 
 // En una prueba también se puede capturar una línea libre (nombre + montos).
@@ -131,7 +133,8 @@ export function CartDrawer({ open, onClose }: Props) {
     if (
       origen === "pastel-configurador" ||
       origen === "gelatina-configurador" ||
-      origen === "personalizado-configurador"
+      origen === "personalizado-configurador" ||
+      origen === "kit-galletas-configurador"
     ) {
       setEditItem({ ...item, origen });
       onClose();
@@ -1089,6 +1092,11 @@ export function CartDrawer({ open, onClose }: Props) {
       onClose={closeEdit}
       editItem={editItem?.origen === "personalizado-configurador" ? editItem : null}
     />
+    <KitGalletasConfiguradorModal
+      open={editItem?.origen === "kit-galletas-configurador"}
+      onClose={closeEdit}
+      editItem={editItem?.origen === "kit-galletas-configurador" ? editItem : null}
+    />
     <ProductoConfiguradorModal
       producto={editItem?.origen === "producto-configurador" ? editProducto : null}
       onClose={closeEdit}
@@ -1118,6 +1126,7 @@ export function CartDrawer({ open, onClose }: Props) {
         <PastelConfiguradorModal open={agregando === "pastel"} onClose={() => setAgregando(null)} />
         <GelatinaCotizadorModal open={agregando === "gelatina"} onClose={() => setAgregando(null)} />
         <PersonalizadoConfiguradorModal open={agregando === "armado"} onClose={() => setAgregando(null)} />
+        <KitGalletasConfiguradorModal open={agregando === "kit"} onClose={() => setAgregando(null)} />
         <AgregarItemCustomModal
           open={agregando === "libre"}
           onClose={() => setAgregando(null)}

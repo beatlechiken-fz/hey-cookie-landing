@@ -104,6 +104,7 @@ Solo `role: "admin"`. Login en `/admin`.
     - Pastel armado: `calcularCostoPastel` + `cargosPastelArmado(canal)` → decoración `CARGO_DECORACION` ($50) en ambos; empaque `CARGO_EMPAQUE_SITIO` ($30) solo en pedidos del sitio (también al editarlos en el admin)
     - Gelatina armada: `calcularCostoGelatina` (incluye la decoración); el sitio suma su empaque
     - Servicio a domicilio: `COSTO_ENVIO_DOMICILIO` ($30), solo en el carrito del sitio y solo si el cliente lo elige
+    - Kit de galletas para decorar (admin, `KitGalletasConfiguradorModal`): solo se eligen galletas, toppings y empaques. Masa, royal y reglas (mínimo/máximo de galletas, mano de obra mínima, gramos máx. por manga, insumo de la manga) viven en la BD — `kit_galletas_recetas` + `kit_galletas_receta_ingredientes` (cantidades para `rinde_galletas`) y `kit_galletas_config` (una fila) — y se editan en Materias primas → Kit de galletas. `resumenKit` / `calcularCostoKitGalletas` escalan las recetas; la partida guarda `tipo: "kit-galletas"` y la comanda lee el recetario actual (cambiarlo cambia la comanda de kits abiertos)
   - **Pedidos del sitio en el admin**: "Arma tu pastel", pasteles del catálogo y galletas se editan en los configuradores del admin (`OrdenDetailCard`); al guardar se conserva lo que el configurador no edita (datos, notas, `fotoRef`, `compartir`, `tipo`). "Arma tu gelatina" no se edita
 - `ordenes` — pipeline de estados: `cotizacion → en_proceso → listo_entregar → pagado → entregado | cancelado`
   - **Fotos de referencia**: al crear una orden/cotización desde el carrito del admin se pueden subir hasta 2 fotos (`POST /api/admin/ordenes/upload-foto` → bucket `referencias-pedidos/ordenes/`); se guardan en `ordenes.fotos_referencia` (`text[]`, check ≤ 2) y solo se muestran en la comanda (visor y PDF) si existen
@@ -220,6 +221,9 @@ const locale = useLocale();
 
 **Finanzas:**
 `finanzas_registros`, `finanzas_movimientos`, `finanzas_compras`
+
+**Kit de galletas:**
+`kit_galletas_recetas`, `kit_galletas_receta_ingredientes`, `kit_galletas_config`
 
 **Auth:**
 `admin_users`, `user_accounts`

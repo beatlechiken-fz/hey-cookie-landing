@@ -5,10 +5,11 @@ import { useRef, useState } from "react";
 import { PastelConfiguradorModal } from "./configurador/PastelConfiguradorModal";
 import { GelatinaCotizadorModal } from "./configurador/GelatinaCotizadorModal";
 import { PersonalizadoConfiguradorModal } from "./configurador/PersonalizadoConfiguradorModal";
+import { KitGalletasConfiguradorModal } from "./configurador/KitGalletasConfiguradorModal";
 import { ProductosView, type ProductosViewHandle } from "./ProductosView";
 import type { CreateProductoDTO } from "../../domain/entities/Producto.entity";
 
-type Personalizado = "pastel" | "gelatina" | "armado";
+type Personalizado = "pastel" | "gelatina" | "armado" | "kit";
 
 // Cada configurador en su tarjeta pastel tenue, con el botón en el tono
 // oscuro de esa misma tarjeta.
@@ -31,17 +32,25 @@ const PERSONALIZADOS: { key: Personalizado; titulo: string; fondo: string; boton
     fondo: "bg-[#FDF3EC]",
     boton: "bg-[#AA6A42] hover:bg-[#935A37] shadow-[0_2px_8px_-2px_rgba(170,106,66,0.45)]",
   },
+  {
+    key: "kit",
+    titulo: "Kit de galletas para decorar",
+    fondo: "bg-[#F3F0FA]",
+    boton: "bg-[#7A64A8] hover:bg-[#665391] shadow-[0_2px_8px_-2px_rgba(122,100,168,0.45)]",
+  },
 ];
 
 export function ServiciosView() {
   const [configuradorOpen, setConfiguradorOpen] = useState(false);
   const [gelatinaOpen, setGelatinaOpen] = useState(false);
   const [personalizadoOpen, setPersonalizadoOpen] = useState(false);
+  const [kitOpen, setKitOpen] = useState(false);
   const productosRef = useRef<ProductosViewHandle>(null);
 
   function abrir(tipo: Personalizado) {
     if (tipo === "pastel") setConfiguradorOpen(true);
     else if (tipo === "gelatina") setGelatinaOpen(true);
+    else if (tipo === "kit") setKitOpen(true);
     else setPersonalizadoOpen(true);
   }
 
@@ -99,6 +108,7 @@ export function ServiciosView() {
         open={personalizadoOpen}
         onClose={() => setPersonalizadoOpen(false)}
       />
+      <KitGalletasConfiguradorModal open={kitOpen} onClose={() => setKitOpen(false)} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ export type CartItemOrigen =
   | "pastel-configurador" // admin, PastelConfiguradorModal
   | "gelatina-configurador" // admin, GelatinaCotizadorModal
   | "personalizado-configurador" // admin, PersonalizadoConfiguradorModal (sin bizcocho/gelatina)
+  | "kit-galletas-configurador" // admin, KitGalletasConfiguradorModal (galletas + royal para decorar)
   | "producto-configurador" // admin, ProductoConfiguradorModal (producto de catálogo)
   | "producto-modal" // público, ProductoModal (producto de catálogo)
   | "cookie-modal" // público, CookieModal (galleta simple, sin configurador)
@@ -55,6 +56,7 @@ export function resolveOrigen(item: CartItem): CartItemOrigen | null {
   if (conf.tipo === "gelatina-custom") return "gelatina-custom";
   if (conf.tipo === "gelatina") return "gelatina-configurador"; // único lugar que usaba este valor
   if (conf.tipo === "cookie") return "cookie-modal";
+  if (conf.tipo === "kit-galletas") return "kit-galletas-configurador";
   if (conf.tipo === "pastel" && conf.productoId) return "producto-modal"; // público, catálogo
   if (conf.productoId && conf.opciones) return "producto-configurador"; // admin, catálogo (sin tipo)
   if (conf.bizcochoId !== undefined && conf.diametroCm !== undefined) return "pastel-configurador"; // admin, pastel custom

@@ -119,6 +119,12 @@ export const AdminIcons = {
       <path d="M3 21h18M9 7V5a3 3 0 0 1 6 0v2" />
     </Svg>
   ),
+  kitGalletas: (
+    <Svg>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9h.01M15 10h.01M10 15h.01M14.5 14.5h.01" />
+    </Svg>
+  ),
   ornamentos: (
     <Svg>
       <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0Z" />
@@ -169,6 +175,7 @@ export const ADMIN_NAV: PanelNavGroup[] = [
       { key: "coberturas", label: "Coberturas", href: "/admin/dashboard/raws/coberturas", icon: AdminIcons.coberturas },
       { key: "jarabes", label: "Jarabes", href: "/admin/dashboard/raws/jarabes", icon: AdminIcons.jarabes },
       { key: "gelatinas", label: "Gelatinas", href: "/admin/dashboard/raws/gelatinas", icon: AdminIcons.gelatinas },
+      { key: "kit-galletas", label: "Kit de galletas", href: "/admin/dashboard/raws/kit-galletas", icon: AdminIcons.kitGalletas },
       { key: "ornamentos", label: "Ornamentos", href: "/admin/dashboard/raws/ornamentos", icon: AdminIcons.ornamentos },
       { key: "empaques", label: "Empaques", href: "/admin/dashboard/raws/empaques", icon: AdminIcons.empaques },
     ],

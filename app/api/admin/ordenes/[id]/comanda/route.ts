@@ -21,6 +21,17 @@ import {
 } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
 import { toEntity as toProducto } from "@/modules/admin/store/data/datasources/Producto.datasource";
 import { resolverFactoresProducto } from "@/modules/admin/store/domain/usecases/CalcularCostoProducto.usecase";
+import {
+  cantidadPara,
+  esKitGalletas,
+  resumenKit,
+} from "@/modules/admin/store/domain/entities/KitGalletas.entity";
+import type {
+  KitGalletasRecetario,
+  KitReceta,
+} from "@/modules/admin/raws/domain/entities/KitGalletasRecetario.entity";
+import { KitGalletasRecetarioRepositoryImpl } from "@/modules/admin/raws/data/repositories/KitGalletasRecetario.repository.impl";
+import { GetKitGalletasRecetarioUseCase } from "@/modules/admin/raws/domain/usecases/KitGalletasRecetario.usecase";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -156,6 +167,14 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 
     const comandaItems: ItemComanda[] = [];
 
+    // Recetario del kit de galletas: solo se carga si la orden trae algún kit.
+    const traeKit = ((orden.orden_items as { configuracion?: unknown }[]) ?? []).some((i) =>
+      esKitGalletas(i.configuracion),
+    );
+    const recetarioKit: KitGalletasRecetario | null = traeKit
+      ? await new GetKitGalletasRecetarioUseCase(new KitGalletasRecetarioRepositoryImpl()).execute()
+      : null;
+
     for (const item of (orden.orden_items as any[]) ?? []) {
       const conf = (item.configuracion ?? {}) as Record<string, any>;
       const qty = Number(item.cantidad ?? 1);
@@ -195,6 +214,34 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
             bloque: ing.bloque ?? null,
           })),
           procedimiento: producto.elaboracion,
+        });
+      }
+
+      // ── Kit de galletas: masa y royal salen del número de galletas × kits ──
+      if (esKitGalletas(conf) && recetarioKit) {
+        const kit = resumenKit(conf.galletas, recetarioKit);
+        const totalGalletas = kit.galletas * qty;
+        const lineas = (receta: KitReceta) =>
+          receta.ingredientes.map((l) => ({
+            nombre: l.nombre,
+            cantidad: cantidadPara(l, receta, totalGalletas),
+            unidad: l.unidad,
+          }));
+        const manga = recetarioKit.ajustes.manga;
+        secciones.push({
+          titulo: recetarioKit.masa.nombre,
+          ingredientes: lineas(recetarioKit.masa),
+          procedimiento: recetarioKit.masa.elaboracion,
+          nota: `${totalGalletas} galletas de ${recetarioKit.ajustes.diametroCm} cm`,
+        });
+        secciones.push({
+          titulo: recetarioKit.royal.nombre,
+          ingredientes: [
+            ...lineas(recetarioKit.royal),
+            ...(manga ? [{ nombre: manga.nombre, cantidad: kit.mangas * qty, unidad: "pieza" }] : []),
+          ],
+          procedimiento: recetarioKit.royal.elaboracion,
+          nota: `${kit.mangas} mangas de ${kit.gramosPorManga} g por kit`,
         });
       }
 
