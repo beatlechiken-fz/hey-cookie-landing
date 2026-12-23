@@ -79,7 +79,7 @@ Rutas sin protección, accesibles a cualquiera.
 | `/desserts` | — | Postres |
 | `/jelly` | — | Gelatinas |
 | `/other` | — | Otros productos |
-| `/beneficios` | `beneficios` | Dúos de viernes, beneficios de la cuenta (cashback, cupones, pedidos) y descuento del mes de cumpleaños (15%, se pide por WhatsApp y se aplica a mano). Los banners con foto usan `core/components/promo-banner/PromoBanner` |
+| `/beneficios` | `beneficios` | Dúos de viernes, beneficios de la cuenta (cashback, cupones, pedidos) y descuento de cumpleaños (clientes: el % del beneficio `cumpleanos`; primera compra: 15%; se pide por WhatsApp comprobando la fecha). Los banners con foto usan `core/components/promo-banner/PromoBanner` |
 | `/navidad` | `cake` | Menú de la temporada activa (Navidad) |
 
 **Temporada activa** (`core/data/temporada.ts` → `TEMPORADA`): define la colección (`productos.coleccion`), su página, su PDF (`public/menus/`) y su tono (`noche` | `pino`). Sus productos activos salen en una franja especial en la home, `/cake`, `/desserts`, `/jelly` y su página propia, con su precio fijo; cada card abre el mismo configurador del catálogo (`ProductoModal`, o `CookieModal` para galletas) para agregarlo al carrito. Para apagarla: `TEMPORADA = null` y desactivar sus productos. Fuente del PDF navideño: `docs/menus/menu-navidad-2026.html`.

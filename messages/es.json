@@ -461,15 +461,16 @@
     },
     "cumple": {
       "title": "Tu mes sabe mejor con pastel",
-      "desc": "Cumplir años también es escoger el postre. Durante todo tu mes, uno va con descuento de nuestra parte.",
-      "descuento": "{porcentaje}% de descuento",
-      "aplica": "en tu pastel, gelatina o muffins",
-      "cta": "Pedir mi {porcentaje}% por WhatsApp",
-      "mensaje": "¡Hola! Este mes es mi cumpleaños y quiero usar mi {porcentaje}% de descuento.",
+      "desc": "Cumplir años también es escoger el postre. En tu mes, el descuento va de nuestra parte.",
+      "aplica": "En tu pastel, gelatina o muffins. Para aplicarlo te pediremos comprobar tu fecha de cumpleaños.",
+      "cta": "Pedir mi descuento por WhatsApp",
+      "mensaje": "¡Hola! Este mes es mi cumpleaños y quiero usar mi descuento.",
       "ver": "Ver opciones",
       "pasteles": "Pasteles",
       "gelatinas": "Gelatinas",
-      "muffins": "Muffins"
+      "muffins": "Muffins",
+      "clientes": "si ya eres cliente",
+      "nuevos": "si es tu primera vez"
     }
   }
 }

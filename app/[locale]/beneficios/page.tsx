@@ -5,6 +5,7 @@ import { HeaderWaveRibbon } from "@/core/components/wave-divider/WaveDivider";
 import Images from "@/core/assets/Images";
 import { Link } from "@/i18n/navigation";
 import { hayDuosActivos } from "@/modules/beneficios/data/datasources/DuosActivos.datasource";
+import { descuentoCumpleClientes } from "@/modules/beneficios/data/datasources/DescuentoCumple.datasource";
 import ClubBeneficios from "@/modules/beneficios/presentation/components/ClubBeneficios";
 import PromoCumpleBanner from "@/modules/beneficios/presentation/components/PromoCumpleBanner";
 import PromoDuoBanner from "@/modules/home/presentation/components/PromoDuoBanner";
@@ -22,7 +23,7 @@ export async function generateMetadata() {
 }
 
 export default async function BeneficiosPage() {
-  const [duos, t] = await Promise.all([hayDuosActivos(), getTranslations("beneficios")]);
+  const [duos, descuentoClientes, t] = await Promise.all([hayDuosActivos(), descuentoCumpleClientes(), getTranslations("beneficios")]);
   const barra = tonoHex("caramelo");
   const rosa = tonoHex("rosa");
 
@@ -51,7 +52,7 @@ export default async function BeneficiosPage() {
 
       <ClubBeneficios fondo={duos ? rosa : CREMA} />
 
-      <PromoCumpleBanner anterior={duos ? rosa : CREMA} siguiente={CREMA} />
+      <PromoCumpleBanner anterior={duos ? rosa : CREMA} siguiente={CREMA} descuentoClientes={descuentoClientes} />
 
       <FooterBar />
     </main>

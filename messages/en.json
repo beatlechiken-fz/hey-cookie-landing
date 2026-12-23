@@ -445,15 +445,16 @@
     },
     "cumple": {
       "title": "Your month tastes better with cake",
-      "desc": "Birthdays are also about picking the dessert. All month long, one comes with a discount from us.",
-      "descuento": "{porcentaje}% off",
-      "aplica": "your cake, jelly or muffins",
-      "cta": "Get my {porcentaje}% on WhatsApp",
-      "mensaje": "Hi! It's my birthday month and I'd like to use my {porcentaje}% discount.",
+      "desc": "Birthdays are also about picking the dessert. In your month, the discount is on us.",
+      "aplica": "On your cake, jelly or muffins. We'll ask you to verify your date of birth to apply it.",
+      "cta": "Get my discount on WhatsApp",
+      "mensaje": "Hi! It's my birthday month and I'd like to use my discount.",
       "ver": "See options",
       "pasteles": "Cakes",
       "gelatinas": "Jellies",
-      "muffins": "Muffins"
+      "muffins": "Muffins",
+      "clientes": "if you're already a customer",
+      "nuevos": "if it's your first time"
     }
   }
 }
