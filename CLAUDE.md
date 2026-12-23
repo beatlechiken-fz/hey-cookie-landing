@@ -267,6 +267,8 @@ npm run build    # Build de producción
 npm run lint     # ESLint
 ```
 
+**Dependencias:** Vercel instala con pnpm (`pnpm-lock.yaml`, congelado). Al agregar o cambiar una con npm, correr también `npx pnpm@10 install --lockfile-only` y subir los dos lockfiles; si no, el despliegue falla.
+
 ---
 
 ## Estructura de carpetas clave
