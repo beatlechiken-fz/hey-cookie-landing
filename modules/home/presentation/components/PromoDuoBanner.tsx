@@ -40,10 +40,12 @@ export default function PromoDuoBanner({ anterior, siguiente }: Props) {
     >
       <div className="absolute inset-x-0 top-0 h-[50%] lg:h-full">
         <Image
-          src="/img/promo-duo.png"
+          src="/img/promo-duo.webp"
           alt=""
           fill
-          sizes="(max-width: 1024px) 150vw, 100vw"
+          // Ya viene ligera (~100 KB): sin pasar por el optimizador de Vercel,
+          // que responde 402 al agotarse su cuota mensual.
+          unoptimized
           className="object-cover object-[8%_35%] lg:object-[0%_40%]"
         />
         {/* Celular: la foto se funde hacia abajo. Escritorio: penumbra desde la
