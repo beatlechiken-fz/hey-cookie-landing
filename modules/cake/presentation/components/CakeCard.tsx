@@ -1,6 +1,7 @@
 "use client";
 
 import ProductCard, { LINEA_ETIQUETA, tonoProducto } from "@/core/components/product-card/ProductCard";
+import { promoEtiqueta } from "@/modules/admin/store/domain/entities/Promocion.entity";
 import {
   etiquetaTamanoPredeterminado,
   type Producto,
@@ -32,6 +33,7 @@ export default function CakeCard({ producto, onClick, precio, mostrarLinea, incl
       detalle={medida}
       incluye={precio != null ? incluye : undefined}
       etiqueta={mostrarLinea ? LINEA_ETIQUETA[producto.linea] : null}
+      promo={producto.promo ? promoEtiqueta(producto.promo) : null}
       onOpen={() => onClick(producto)}
     />
   );

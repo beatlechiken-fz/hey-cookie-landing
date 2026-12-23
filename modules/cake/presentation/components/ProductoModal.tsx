@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useSession } from "next-auth/react";
 import { useProductoConfigurador } from "@/modules/admin/store/presentation/hooks/useProductoConfigurador";
 import { useCartStore, type CartItem } from "@/modules/admin/store/presentation/hooks/useCartStore";
@@ -19,8 +20,15 @@ import {
   type ItemIncluidoDiff,
 } from "@/modules/admin/store/domain/usecases/IncluyeProducto.usecase";
 import { desglosePrecioCliente } from "@/modules/admin/store/domain/usecases/DesglosePrecioCliente.usecase";
+import {
+  promoEtiqueta,
+  promoMensaje,
+} from "@/modules/admin/store/domain/entities/Promocion.entity";
 import type { OrdenCuponAplicado } from "@/modules/admin/store/domain/entities/Orden.entity";
-import { precioVentaConfigurado } from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
+import {
+  esConfiguracionDelPrecioFijo,
+  precioVentaConfigurado,
+} from "@/modules/admin/store/domain/usecases/PrecioPublico.usecase";
 import type { Cupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 import { calcularDescuentoCupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 
@@ -343,6 +351,16 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
         desglose.precioSugerido,
       )
     : (getPrecioEstablecidoEfectivo(producto, tamanoFijoId) ?? 0);
+  // La promo es sobre el producto tal cual: con extras o cambios no aplica.
+  const promoVigente =
+    producto.promo &&
+    esConfiguracionDelPrecioFijo(producto, {
+      opciones,
+      diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null,
+      tamanoFijoId,
+    })
+      ? producto.promo
+      : null;
   const subtotal = precioBase * cantidad;
   const descuento = cuponAplicado ? calcularDescuentoCupon(cuponAplicado.cupon, subtotal) : 0;
   const total = Math.max(0, subtotal - descuento);
@@ -428,6 +446,7 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
         opciones: opcionesLimpias,
         diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null,
         tamanoFijoId: tamanoActivo?.id ?? null,
+        promo: promoVigente,
       },
       cantidad,
       costoUnitario: desglose.costoProduccionTotal,
@@ -497,7 +516,7 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
             <div className="flex items-center gap-3 min-w-0">
               {producto.imagenUrl && (
                 <div className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-[#f0e0d0]">
-                  <Image
+                  <ProductImage
                     src={producto.imagenUrl}
                     alt=""
                     fill
@@ -829,7 +848,7 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
                                   >
                                     {t.imagenUrl && (
                                       <div className="relative w-8 h-8 rounded-lg overflow-hidden shrink-0">
-                                        <Image
+                                        <ProductImage
                                           src={t.imagenUrl}
                                           alt={t.nombre}
                                           fill
@@ -908,7 +927,7 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
                                 >
                                   {o.imagenUrl && (
                                     <div className="relative w-8 h-8 rounded-lg overflow-hidden shrink-0">
-                                      <Image
+                                      <ProductImage
                                         src={o.imagenUrl}
                                         alt={o.nombre}
                                         fill
@@ -1003,6 +1022,15 @@ export default function ProductoModal({ producto, onClose, editItem }: Props) {
                                 </li>
                               </ul>
                             </div>
+
+                    {promoVigente && (
+                      <p className="text-sm text-[#7b2d42]">
+                        <span className="mr-2 inline-block rounded-full bg-[#DA6C94] px-2.5 py-0.5 text-xs font-bold text-white">
+                          {promoEtiqueta(promoVigente)}
+                        </span>
+                        {promoMensaje(promoVigente)}
+                      </p>
+                    )}
 
                     {/* ── Cupón ── */}
                     <div>

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import type { ReactNode } from "react";
 
 /**
@@ -88,7 +88,7 @@ export default function SectionCover({
             />
             <div className={`relative aspect-square rounded-full ${oscuro ? "bg-crema" : "bg-white"} p-[2.5%] shadow-[0_18px_36px_-14px_rgba(58,31,20,0.5)]`}>
               <div className="relative h-full w-full overflow-hidden rounded-full">
-                <Image src={imagen} alt="" fill sizes="(max-width: 640px) 128px, (max-width: 768px) 160px, 256px" className="object-cover" />
+                <ProductImage src={imagen} alt="" fill sizes="(max-width: 640px) 128px, (max-width: 768px) 160px, 256px" className="object-cover" />
               </div>
             </div>
           </div>

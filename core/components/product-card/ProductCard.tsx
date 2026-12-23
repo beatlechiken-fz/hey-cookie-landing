@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import IncluyeMas from "./IncluyeMas";
 
 /**
@@ -89,7 +89,7 @@ interface Props {
   incluye?: string[];
   /** Etiqueta de línea (solo donde se mezclan líneas). */
   etiqueta?: { label: string; cls: string } | null;
-  /** Etiqueta de promoción ("Viernes 2×$40"). */
+  /** Etiqueta de promoción ("Dúo viernes"). */
   promo?: string | null;
   onOpen: () => void;
   /** Precarga la imagen (primeras cards visibles). */
@@ -159,8 +159,9 @@ export default function ProductCard({
         />
         <div className={`relative h-full w-full rounded-full ${TONO[tono].plato} p-[2.5%] shadow-[0_6px_18px_-8px_rgba(58,31,20,0.35)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5`}>
           <div className="relative h-full w-full overflow-hidden rounded-full">
-            <Image
+            <ProductImage
               src={imagenUrl ?? imagenFallback}
+              fallback={imagenFallback}
               alt=""
               fill
               priority={priority}

@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useSession } from "next-auth/react";
 import { useCartStore, type CartItem } from "@/modules/admin/store/presentation/hooks/useCartStore";
 import type { GalletaPublica } from "./Cookies";
 import type { Cupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 import { calcularDescuentoCupon } from "@/modules/admin/store/domain/entities/Cupon.entity";
 import {
-  promoAplica,
   promoEtiqueta,
+  promoMensaje,
 } from "@/modules/admin/store/domain/entities/Promocion.entity";
 
 interface Props {
@@ -160,8 +161,9 @@ export default function CookieModal({ producto, onClose, editItem }: Props) {
         <div className="grid md:grid-cols-[5fr_7fr]">
           {/* IMAGE */}
           <div className="relative w-full aspect-[4/3] md:aspect-auto md:min-h-[380px] bg-[#FFF0E6]">
-            <Image
+            <ProductImage
               src={imageSrc}
+              fallback="/img/vc-product-splash.webp"
               alt={producto.nombre}
               fill
               className="object-contain p-6"
@@ -196,9 +198,7 @@ export default function CookieModal({ producto, onClose, editItem }: Props) {
                 <span className="inline-block mr-2 text-xs font-bold text-white bg-[#DA6C94] rounded-full px-2.5 py-0.5">
                   {promoEtiqueta(producto.promo)}
                 </span>
-                {promoAplica(producto.promo)
-                  ? "¡Hoy aplica! Combínala con otros sabores de la promo; se descuenta en el carrito."
-                  : "Combínala con otros sabores de la promo; se descuenta en el carrito el día de la promoción."}
+                {promoMensaje(producto.promo)}
               </p>
             )}
 

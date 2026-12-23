@@ -31,8 +31,12 @@ import {
 } from "./RecetaBaseEditor";
 import {
   DIAS_SEMANA,
+  esDuo,
+  GRUPO_DUO_LABEL,
+  GRUPOS_DUO,
   parsePromo,
   promoEtiqueta,
+  type GrupoDuo,
 } from "../../domain/entities/Promocion.entity";
 
 // ── Internal types ────────────────────────────────────────────────────────────
@@ -122,9 +126,15 @@ export function ProductoEditorModal({
   );
   const [precioEstablecido, setPrecioEstablecido] = useState<number | "">("");
   const [promoActiva, setPromoActiva] = useState(false);
+  /** Grupo del dúo; null = paquete de N piezas por un precio. */
+  const [promoDuo, setPromoDuo] = useState<GrupoDuo | null>(null);
   const [promoCantidad, setPromoCantidad] = useState<number | "">(2);
   const [promoPrecio, setPromoPrecio] = useState<number | "">("");
   const [promoDias, setPromoDias] = useState<number[]>([]);
+
+  const promoForm = promoDuo
+    ? { duo: promoDuo, dias: promoDias }
+    : { cantidad: promoCantidad, precio: promoPrecio, dias: promoDias };
 
   // Receta base (ingredientes, opcionalmente separados en bloques)
   const [receta, setReceta] = useState<RecetaForm>(RECETA_VACIA);
@@ -166,8 +176,10 @@ export function ProductoEditorModal({
       setManoDeObraModo(producto.manoDeObraModo ?? "dinamico");
       setPrecioEstablecido(producto.precioEstablecido ?? "");
       setPromoActiva(!!producto.promo);
-      setPromoCantidad(producto.promo?.cantidad ?? 2);
-      setPromoPrecio(producto.promo?.precio ?? "");
+      const paquete = producto.promo && !esDuo(producto.promo) ? producto.promo : null;
+      setPromoDuo(producto.promo && esDuo(producto.promo) ? producto.promo.duo : null);
+      setPromoCantidad(paquete?.cantidad ?? 2);
+      setPromoPrecio(paquete?.precio ?? "");
       setPromoDias(producto.promo?.dias ?? []);
       setReceta(recetaDesdeIngredientes(producto.ingredientesBase));
       if (producto.tamanosFijos.length > 0) {
@@ -227,6 +239,7 @@ export function ProductoEditorModal({
       setManoDeObraModo("dinamico");
       setPrecioEstablecido("");
       setPromoActiva(false);
+      setPromoDuo(null);
       setPromoCantidad(2);
       setPromoPrecio("");
       setPromoDias([]);
@@ -318,13 +331,7 @@ export function ProductoEditorModal({
       setTab("receta");
       return;
     }
-    const promo = promoActiva
-      ? parsePromo({
-          cantidad: promoCantidad,
-          precio: promoPrecio,
-          dias: promoDias,
-        })
-      : null;
+    const promo = promoActiva ? parsePromo(promoForm) : null;
     if (promoActiva && !promo) {
       setError("La promoción necesita al menos 2 piezas y un precio mayor a 0");
       setTab("ajustes");
@@ -1309,8 +1316,8 @@ export function ProductoEditorModal({
                           <label className={labelCls}>Promoción</label>
                           <p className="text-[11px] text-hc-muted mt-1">
                             Paquete de varias piezas a precio especial (ej. 2
-                            por $40). Productos con la misma promoción se
-                            combinan entre sí en el carrito.
+                            por $40) o dúo de cookies y brownies. Se combinan
+                            entre sí en el carrito.
                           </p>
                         </div>
                         <button
@@ -1330,6 +1337,25 @@ export function ProductoEditorModal({
                       </div>
                       {promoActiva && (
                         <>
+                          <select
+                            value={promoDuo ?? "paquete"}
+                            onChange={(e) =>
+                              setPromoDuo(
+                                GRUPOS_DUO.find((g) => g === e.target.value) ??
+                                  null,
+                              )
+                            }
+                            aria-label="Tipo de promoción"
+                            className={inputCls}
+                          >
+                            <option value="paquete">Paquete de piezas</option>
+                            {GRUPOS_DUO.map((g) => (
+                              <option key={g} value={g}>
+                                Dúo · {GRUPO_DUO_LABEL[g]}
+                              </option>
+                            ))}
+                          </select>
+                          {!promoDuo && (
                           <div className="flex flex-wrap items-center gap-2 text-sm text-hc-muted">
                             <input
                               type="number"
@@ -1362,6 +1388,7 @@ export function ProductoEditorModal({
                               className={inputCls + " max-w-[110px]"}
                             />
                           </div>
+                          )}
                           <div>
                             <p className="text-[11px] text-hc-muted mb-1.5">
                               Días en que aplica (ninguno = todos los días)
@@ -1393,11 +1420,7 @@ export function ProductoEditorModal({
                             </div>
                           </div>
                           {(() => {
-                            const preview = parsePromo({
-                              cantidad: promoCantidad,
-                              precio: promoPrecio,
-                              dias: promoDias,
-                            });
+                            const preview = parsePromo(promoForm);
                             return preview ? (
                               <p className="text-[11px] text-hc-rose font-semibold">
                                 Se mostrará como: {promoEtiqueta(preview)}

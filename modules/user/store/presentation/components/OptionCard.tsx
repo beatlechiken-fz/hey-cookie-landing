@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import type { KeyboardEvent } from "react";
 
 interface Props {
@@ -49,7 +49,7 @@ export function OptionCard({
       {image ? (
         <>
           {/* Image fills the entire card */}
-          <Image
+          <ProductImage
             src={image}
             alt={label}
             fill

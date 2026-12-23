@@ -20,7 +20,11 @@ import {
   getPrecioEstablecidoEfectivo,
   type Producto,
 } from "../../domain/entities/Producto.entity";
-import { precioFijoAjustado, precioVentaProducto } from "../../domain/usecases/PrecioPublico.usecase";
+import {
+  esConfiguracionDelPrecioFijo,
+  precioFijoAjustado,
+  precioVentaProducto,
+} from "../../domain/usecases/PrecioPublico.usecase";
 
 type SeccionId =
   | "tamano"
@@ -260,9 +264,18 @@ export function ProductoConfiguradorModal({ producto, onClose, editItem, onSave 
         opciones: opcionesLimpias,
         diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null,
         tamanoFijoId: tamanoFijo ? tamanoFijo.id : null,
-        // La promo (ej. viernes 2×$40) solo aplica cobrando el precio establecido.
+        // La promo (ej. dúos de los viernes) solo aplica cobrando el precio
+        // establecido del producto tal cual, sin extras ni cambios.
         promo:
-          usarPrecioEstablecido && tieneEstablecido ? producto.promo : null,
+          usarPrecioEstablecido &&
+          tieneEstablecido &&
+          esConfiguracionDelPrecioFijo(producto, {
+            opciones: opcionesLimpias,
+            diametroCm: producto.permiteMedidaPersonalizada ? diametroCm : null,
+            tamanoFijoId: tamanoFijo?.id ?? null,
+          })
+            ? producto.promo
+            : null,
       },
       cantidad,
       costoUnitario: desglose.costoProduccionTotal,

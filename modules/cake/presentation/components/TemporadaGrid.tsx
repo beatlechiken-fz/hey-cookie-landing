@@ -11,6 +11,7 @@ import {
   getTamanoPredeterminado,
   type Producto,
 } from "@/modules/admin/store/domain/entities/Producto.entity";
+import { promoEtiqueta } from "@/modules/admin/store/domain/entities/Promocion.entity";
 import type { TonoTemporada } from "@/core/components/section-cover/SectionCover";
 import type { GalletaPublica } from "@/modules/home/presentation/components/Cookies";
 import ProductoModal from "./ProductoModal";
@@ -85,6 +86,7 @@ export default function TemporadaGrid({ items, tono, vacio, mostrarLinea }: Prop
             detalle={medidaProducto(item.producto, t("personalizable"))}
             incluye={item.incluye}
             etiqueta={mostrarLinea ? LINEA_ETIQUETA[item.producto.linea] : null}
+            promo={item.producto.promo ? promoEtiqueta(item.producto.promo) : null}
             onOpen={() =>
               item.producto.categoria === "cookie"
                 ? setGalleta(toGalleta(item.producto))
