@@ -90,6 +90,7 @@ export default function FooterBar({ appearance = "dark" }: FooterBarProps) {
       links: [
         { label: t("custom"), href: "/custom" },
         ...(TEMPORADA ? [{ label: t("menuPdf"), href: TEMPORADA.menuPdf, externo: true }] : []),
+        { label: tm("beneficios"), href: "/beneficios" },
         { label: t("cuenta"), href: "/club/login" },
       ],
     },

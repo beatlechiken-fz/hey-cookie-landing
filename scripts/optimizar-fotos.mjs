@@ -24,7 +24,7 @@ async function enParalelo(lista, n, fn) {
 }
 
 // ── public/img: solo las que usa el código ──
-const usadas = execSync("git grep -hoE '/img/[A-Za-z0-9_./-]+[.]webp' -- app core modules")
+const usadas = execSync("git grep --untracked -hoE '/img/[A-Za-z0-9_./-]+[.]webp' -- app core modules")
   .toString().split("\n").filter((f) => f && !/\.w\d+\.webp$/.test(f) && existsSync(`public${f}`));
 let locales = 0;
 for (const f of new Set(usadas))

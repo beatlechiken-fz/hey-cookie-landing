@@ -295,7 +295,8 @@
     "jelly": "Jellies",
     "other": "Other foods",
     "custom": "Build your cake",
-    "temporada": "Christmas"
+    "temporada": "Christmas",
+    "beneficios": "Benefits"
   },
   "comingSoon": {
     "coming": "Coming soon",
@@ -411,5 +412,48 @@
     "pedirWhatsapp": "Order on WhatsApp",
     "whatsappMensaje": "Hi, I'm interested in the {producto} from the Christmas menu",
     "cerrar": "Close"
+  },
+  "beneficios": {
+    "title": "The good part of coming back",
+    "desc": "Promotions to share, and benefits that add up in your account with every order.",
+    "club": {
+      "title": "Every order gives something back",
+      "desc": "Your Hey Cookie account is free. It keeps what you earn, ready for your next craving.",
+      "cashback": {
+        "title": "{porcentaje}% cashback",
+        "desc": "On every paid order. Use it as a discount right from your cart."
+      },
+      "cupones": {
+        "title": "Coupons in your name",
+        "desc": "The ones we give you show up in your account, with their code and expiry date."
+      },
+      "pedidos": {
+        "title": "All your orders in one place",
+        "desc": "See what you have ordered and how the next one is coming along."
+      },
+      "cta": "Log in and see your benefits",
+      "crear": "Create my account",
+      "ejemplo": {
+        "kicker": "Example",
+        "title": "My cashback",
+        "pastel": "Birthday cake",
+        "galletas": "Box of cookies",
+        "postre": "Desserts for the office",
+        "compra": "{monto} order",
+        "total": "For your next order"
+      }
+    },
+    "cumple": {
+      "title": "Your month tastes better with cake",
+      "desc": "Birthdays are also about picking the dessert. All month long, one comes with a discount from us.",
+      "descuento": "{porcentaje}% off",
+      "aplica": "your cake, jelly or muffins",
+      "cta": "Get my {porcentaje}% on WhatsApp",
+      "mensaje": "Hi! It's my birthday month and I'd like to use my {porcentaje}% discount.",
+      "ver": "See options",
+      "pasteles": "Cakes",
+      "gelatinas": "Jellies",
+      "muffins": "Muffins"
+    }
   }
 }

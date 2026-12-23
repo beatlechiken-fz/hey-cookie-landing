@@ -49,5 +49,10 @@ export function createMenuNavElement(t: TType): MenuNavElement {
       label: t("custom"),
       url: "/custom",
     },
+    beneficios: {
+      id: "beneficios",
+      label: t("beneficios"),
+      url: "/beneficios",
+    },
   };
 }

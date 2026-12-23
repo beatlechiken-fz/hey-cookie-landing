@@ -311,7 +311,8 @@
     "jelly": "Gelatinas",
     "other": "Otros alimentos",
     "custom": "Arma tu Postre",
-    "temporada": "Navidad"
+    "temporada": "Navidad",
+    "beneficios": "Beneficios"
   },
   "comingSoon": {
     "coming": "Próximamente",
@@ -427,5 +428,48 @@
     "pedirWhatsapp": "Pedir por WhatsApp",
     "whatsappMensaje": "Hola, me interesa el {producto} del menú navideño",
     "cerrar": "Cerrar"
+  },
+  "beneficios": {
+    "title": "Lo bueno de volver",
+    "desc": "Promociones para compartir y beneficios que se juntan en tu cuenta con cada pedido.",
+    "club": {
+      "title": "Cada compra te deja algo",
+      "desc": "Tu cuenta de Hey Cookie es gratis. Guarda lo que vas ganando y te lo tiene listo para el siguiente antojo.",
+      "cashback": {
+        "title": "{porcentaje}% de cashback",
+        "desc": "De cada compra pagada. Lo usas como descuento directo desde tu carrito."
+      },
+      "cupones": {
+        "title": "Cupones a tu nombre",
+        "desc": "Los que te regalamos aparecen en tu cuenta, con su código y su vigencia."
+      },
+      "pedidos": {
+        "title": "Tus pedidos en un solo lugar",
+        "desc": "Consulta lo que has pedido y cómo va lo que viene en camino."
+      },
+      "cta": "Inicia sesión y ve tus beneficios",
+      "crear": "Crear mi cuenta",
+      "ejemplo": {
+        "kicker": "Ejemplo",
+        "title": "Mi cashback",
+        "pastel": "Pastel de cumpleaños",
+        "galletas": "Caja de galletas",
+        "postre": "Postres para la oficina",
+        "compra": "Compra de {monto}",
+        "total": "Para tu próximo pedido"
+      }
+    },
+    "cumple": {
+      "title": "Tu mes sabe mejor con pastel",
+      "desc": "Cumplir años también es escoger el postre. Durante todo tu mes, uno va con descuento de nuestra parte.",
+      "descuento": "{porcentaje}% de descuento",
+      "aplica": "en tu pastel, gelatina o muffins",
+      "cta": "Pedir mi {porcentaje}% por WhatsApp",
+      "mensaje": "¡Hola! Este mes es mi cumpleaños y quiero usar mi {porcentaje}% de descuento.",
+      "ver": "Ver opciones",
+      "pasteles": "Pasteles",
+      "gelatinas": "Gelatinas",
+      "muffins": "Muffins"
+    }
   }
 }
