@@ -5,6 +5,8 @@ import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore, resolveOrigen, type CartItem } from "../hooks/useCartStore";
+import { usePromosCarrito } from "../hooks/usePromosCarrito";
+import { promoConcepto, promoVigenteDeItem } from "../../domain/entities/Promocion.entity";
 import { useOrdenes, useValidarCupon } from "../hooks/useOrdenes";
 import { PastelConfiguradorModal } from "./configurador/PastelConfiguradorModal";
 import { GelatinaCotizadorModal } from "./configurador/GelatinaCotizadorModal";
@@ -76,7 +78,9 @@ export function CartDrawer({ open, onClose }: Props) {
   const clearCart = useCartStore((s) => s.clear);
   const subtotal = useCartStore((s) => s.subtotal());
   const descuentoTotal = useCartStore((s) => s.descuentoTotal());
+  const promoDescuento = useCartStore((s) => s.promoDescuento());
   const total = useCartStore((s) => s.total());
+  usePromosCarrito(open);
   const addItem = useCartStore((s) => s.addItem);
 
   // "prueba": prueba interna — sin cliente, entrega, cupones, descuentos,
@@ -737,6 +741,11 @@ export function CartDrawer({ open, onClose }: Props) {
                             <p className="text-[11px] text-hc-muted">
                               ${item.precioUnitario.toFixed(2)} c/u
                             </p>
+                            {!esPrueba && promoVigenteDeItem(item) && (
+                              <span className="mt-1 inline-block rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                                {promoVigenteDeItem(item)}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-0.5 shrink-0">
                             {resolveOrigen(item) && resolveOrigen(item) !== "linea-libre" && (
@@ -998,11 +1007,19 @@ export function CartDrawer({ open, onClose }: Props) {
                         ${subtotal.toFixed(2)}
                       </span>
                     </div>
-                    {!esPrueba && descuentoTotal > 0 && (
+                    {!esPrueba && promoDescuento > 0 && (
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-green-600">{promoConcepto(items)}</span>
+                        <span className="text-green-600 font-medium">
+                          −${promoDescuento.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                    {!esPrueba && descuentoTotal - promoDescuento > 0.005 && (
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-green-600">Descuento</span>
                         <span className="text-green-600 font-medium">
-                          −${descuentoTotal.toFixed(2)}
+                          −${(descuentoTotal - promoDescuento).toFixed(2)}
                         </span>
                       </div>
                     )}

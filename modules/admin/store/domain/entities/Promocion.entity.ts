@@ -224,3 +224,21 @@ export function descuentoPromosDeItems(
     fecha,
   );
 }
+
+/**
+ * Etiqueta de la promo de una partida ("Dúo viernes") solo si aplica en esa
+ * fecha; null si el producto no participa o hoy no toca.
+ */
+export function promoVigenteDeItem(
+  item: { configuracion?: unknown },
+  fecha: Date = new Date(),
+): string | null {
+  const promo = parsePromo((item.configuracion as { promo?: unknown } | null | undefined)?.promo);
+  return promo && promoAplica(promo, fecha) ? promoEtiqueta(promo) : null;
+}
+
+/** Nombre del renglón de descuento: "Descuento Dúo viernes". */
+export function promoConcepto(items: { configuracion?: unknown }[], fecha: Date = new Date()): string {
+  const etiquetas = new Set(items.map((i) => promoVigenteDeItem(i, fecha)).filter(Boolean));
+  return `Descuento ${etiquetas.size > 0 ? [...etiquetas].join(" y ") : "por promoción"}`;
+}

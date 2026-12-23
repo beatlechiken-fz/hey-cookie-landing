@@ -193,3 +193,23 @@ export function precioSugeridoProducto(
   );
   return precioSugerido > 0 ? redondearPrecioCerrado(precioSugerido) : null;
 }
+
+/**
+ * Promo que le toca a una partida ya armada: la del producto, solo si se cobra
+ * a su precio fijo y va tal cual (sin extras ni cambios). Las galletas no se
+ * personalizan, así que su configuración no trae opciones.
+ */
+export function promoDePartida(
+  producto: Producto,
+  partida: {
+    precioUnitario: number;
+    configuracion: Partial<Pick<ProductoConfiguracion, "opciones" | "diametroCm" | "tamanoFijoId">>;
+  },
+): Producto["promo"] {
+  if (!producto.promo) return null;
+  const { opciones, diametroCm = null, tamanoFijoId = null } = partida.configuracion;
+  const fijo = getPrecioEstablecidoEfectivo(producto, tamanoFijoId);
+  if (fijo == null || Math.abs(Number(fijo) - partida.precioUnitario) > 0.005) return null;
+  if (opciones && !esConfiguracionDelPrecioFijo(producto, { opciones, diametroCm, tamanoFijoId })) return null;
+  return producto.promo;
+}

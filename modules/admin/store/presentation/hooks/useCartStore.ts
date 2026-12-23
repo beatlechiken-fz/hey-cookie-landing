@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { PastelConfiguracion } from "../../domain/entities/PastelPersonalizado.entity";
 import type { OrdenCuponAplicado } from "../../domain/entities/Orden.entity";
-import { descuentoPromosDeItems } from "../../domain/entities/Promocion.entity";
+import { descuentoPromosDeItems, type ProductoPromo } from "../../domain/entities/Promocion.entity";
 
 /**
  * De dónde salió este item — determina qué modal/flujo reabrir para editarlo.
@@ -79,6 +79,8 @@ interface CartState {
   removeItem: (id: string) => void;
   setItemObservaciones: (id: string, observaciones: string) => void;
   updateCantidad: (id: string, cantidad: number) => void;
+  /** Actualiza la promo de cada item; `undefined` lo deja como está. */
+  setPromos: (promoDe: (item: CartItem) => ProductoPromo | null | undefined) => void;
   clear: () => void;
 
   // Cupones globales (todo el carrito)
@@ -161,6 +163,16 @@ export const useCartStore = create<CartState>()(
           items: state.items.map((i) =>
             i.id === id ? { ...i, cantidad: Math.max(1, cantidad) } : i,
           ),
+        })),
+
+      setPromos: (promoDe) =>
+        set((state) => ({
+          items: state.items.map((i) => {
+            const promo = promoDe(i);
+            return promo === undefined
+              ? i
+              : { ...i, configuracion: { ...i.configuracion, promo } };
+          }),
         })),
 
       setCliente: (cliente) =>

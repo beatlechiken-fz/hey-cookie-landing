@@ -7,6 +7,8 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { useCartStore, resolveOrigen } from "@/modules/admin/store/presentation/hooks/useCartStore";
+import { usePromosCarrito } from "@/modules/admin/store/presentation/hooks/usePromosCarrito";
+import { promoConcepto, promoVigenteDeItem } from "@/modules/admin/store/domain/entities/Promocion.entity";
 import type { CartItem } from "@/modules/admin/store/presentation/hooks/useCartStore";
 import type { OrdenCuponAplicado } from "@/modules/admin/store/domain/entities/Orden.entity";
 import type { Producto } from "@/modules/admin/store/domain/entities/Producto.entity";
@@ -88,6 +90,7 @@ export function CartDrawerPublic({ open, onClose }: Props) {
   const descuentoTotal  = useCartStore((s) => s.descuentoTotal());
   const promoDisc       = useCartStore((s) => s.promoDescuento());
   const total           = useCartStore((s) => s.total());
+  usePromosCarrito(open);
 
   // ── Editar item del carrito: reabre el modal/flujo correcto con la config precargada ──
   const [editItem, setEditItem] = useState<CartItem | null>(null);
@@ -467,12 +470,17 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                       const itemBase = item.precioUnitario * item.cantidad;
                       const itemDisc = itemDescuentoCalc(item.precioUnitario, item.cantidad, item.cuponesItem);
                       return (
-                        <div key={item.id} className="bg-white rounded-xl border border-[#f0e0d0] shadow-[0_1px_4px_rgba(170,106,66,0.06)] overflow-hidden">
+                        <div key={item.id} className="shrink-0 bg-white rounded-xl border border-[#f0e0d0] shadow-[0_1px_4px_rgba(170,106,66,0.06)] overflow-hidden">
                           {/* Item main row */}
                           <div className="flex gap-3 p-3">
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-semibold text-[#3A1F14] leading-snug line-clamp-2">{item.nombre}</p>
                               <p className="text-xs text-[#AA6A42] mt-0.5">${item.precioUnitario.toFixed(0)} / pz</p>
+                              {promoVigenteDeItem(item) && (
+                                <span className="mt-1 inline-block rounded-full bg-[#e8f5e9] px-2 py-0.5 text-[11px] font-bold leading-4 text-[#1B7A43]">
+                                  {promoVigenteDeItem(item)}
+                                </span>
+                              )}
                               {/* Qty stepper */}
                               <div className="flex items-center gap-2 mt-2">
                                 <button onClick={() => updateCantidad(item.id, item.cantidad - 1)} className="w-6 h-6 rounded-md border border-[#e8c4a0] bg-[#FFF0E6] text-[#AA6A42] font-bold text-sm cursor-pointer hover:bg-[#fde8d0] transition-colors flex items-center justify-center">−</button>
@@ -745,7 +753,7 @@ export function CartDrawerPublic({ open, onClose }: Props) {
                       )}
                       {promoDisc > 0 && (
                         <div className="flex justify-between text-sm text-[#27ae60]">
-                          <span>Promoción</span>
+                          <span>{promoConcepto(items)}</span>
                           <span>−${promoDisc.toFixed(0)}</span>
                         </div>
                       )}
