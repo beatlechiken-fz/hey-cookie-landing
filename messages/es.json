@@ -341,6 +341,20 @@
     "menuPdf": "Menú navideño (PDF)"
   },
   "home": {
+    "duo": {
+      "title": "Los viernes se comparten",
+      "desc": "Elige dos, iguales o distintos. El descuento se aplica al agregarlos a tu carrito.",
+      "combos": {
+        "clasica-clasica": "2 cookies clásicas",
+        "clasica-premium": "Clásica y premium",
+        "premium-premium": "2 cookies premium",
+        "clasica-brownie": "Clásica y brownie",
+        "premium-brownie": "Premium y brownie",
+        "brownie-brownie": "2 brownies"
+      },
+      "cta": "Elegir mis cookies",
+      "brownies": "Ver los brownies"
+    },
     "antojo": {
       "kicker": "Bake Lab",
       "title": "Elige tu antojo",

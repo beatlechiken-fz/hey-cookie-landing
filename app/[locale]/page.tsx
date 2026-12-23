@@ -1,18 +1,19 @@
 import { getTranslations } from "next-intl/server";
 import FooterBar from "@/core/components/footer-bar/FooterBar";
-import SectionCover, { BandaTemporada } from "@/core/components/section-cover/SectionCover";
+import SectionCover, { BandaTemporada, fondoTemporada, tonoHex } from "@/core/components/section-cover/SectionCover";
 import { portadaDe } from "@/core/data/portadas";
 import { Link } from "@/i18n/navigation";
 import Hero from "@/modules/home/presentation/components/Hero";
 import Cookies from "@/modules/home/presentation/components/Cookies";
 import CategoryCards from "@/modules/home/presentation/components/CategoryCards";
+import PromoDuoBanner from "@/modules/home/presentation/components/PromoDuoBanner";
 import SectionChips from "@/modules/home/presentation/components/SectionChips";
 import { ArmaTuPastelBlock, EventosBlock } from "@/modules/home/presentation/components/HomeFeatures";
 import ProductGrid from "@/modules/cake/presentation/components/ProductGrid";
 import { fetchCatalogoPublico } from "@/modules/cake/data/datasources/CatalogoPublico.datasource";
 import { getSupabaseAdmin } from "@/core/helpers/supabase";
 import type { GalletaPublica } from "@/modules/home/presentation/components/Cookies";
-import { parsePromo } from "@/modules/admin/store/domain/entities/Promocion.entity";
+import { esDuo, parsePromo } from "@/modules/admin/store/domain/entities/Promocion.entity";
 import { toEntity as productoFromRow } from "@/modules/admin/store/data/datasources/Producto.datasource";
 import { getPastelConfigCatalogoPublico } from "@/modules/admin/store/data/datasources/PastelConfigPublico.datasource";
 import type { PastelConfigCatalogo } from "@/modules/admin/store/domain/entities/PastelPersonalizado.entity";
@@ -91,6 +92,9 @@ export default async function Home() {
     productos: catalogoPasteles.productos.filter((p) => !esDeTemporada(p)),
   };
   const temporadaHome = destacados(temporada);
+  const hayTemporada = !!TEMPORADA && temporadaHome.length > 0;
+  // El banner sale mientras haya galletas con dúo; al quitarles la promo, desaparece.
+  const hayDuos = sweet.some((g) => g.promo && esDuo(g.promo));
 
   return (
     <main className="bg-crema min-h-full">
@@ -98,7 +102,7 @@ export default async function Home() {
 
       <CategoryCards />
 
-      <SectionChips temporada={!!TEMPORADA && temporadaHome.length > 0} />
+      <SectionChips temporada={hayTemporada} />
 
       {TEMPORADA && temporadaHome.length > 0 && (
         <BandaTemporada
@@ -109,12 +113,19 @@ export default async function Home() {
           descripcion={tt("desc")}
           imagen={portadaDe("temporada", temporadaHome[0]?.producto.imagenUrl)}
           anterior="#FAF3E0"
-          siguiente="#F6DDE4"
+          siguiente={hayDuos ? fondoTemporada(TEMPORADA.tono) : tonoHex("rosa")}
           acciones={<TemporadaAcciones />}
         >
           <TemporadaGrid items={temporadaHome} tono={TEMPORADA.tono} vacio={tt("proximamente")} mostrarLinea />
           <TemporadaVerCompleto />
         </BandaTemporada>
+      )}
+
+      {hayDuos && (
+        <PromoDuoBanner
+          anterior={hayTemporada && TEMPORADA ? fondoTemporada(TEMPORADA.tono) : "#FAF3E0"}
+          siguiente={tonoHex("rosa")}
+        />
       )}
 
       <section aria-label={tc("title")}>

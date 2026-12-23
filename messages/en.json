@@ -325,6 +325,20 @@
     "menuPdf": "Christmas menu (PDF)"
   },
   "home": {
+    "duo": {
+      "title": "Fridays are for sharing",
+      "desc": "Pick any two, same or different. The discount applies when you add them to your cart.",
+      "combos": {
+        "clasica-clasica": "2 classic cookies",
+        "clasica-premium": "Classic and premium",
+        "premium-premium": "2 premium cookies",
+        "clasica-brownie": "Classic and brownie",
+        "premium-brownie": "Premium and brownie",
+        "brownie-brownie": "2 brownies"
+      },
+      "cta": "Choose my cookies",
+      "brownies": "See the brownies"
+    },
     "antojo": {
       "kicker": "Bake Lab",
       "title": "Pick your treat",

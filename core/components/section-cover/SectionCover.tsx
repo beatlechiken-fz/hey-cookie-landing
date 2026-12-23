@@ -40,6 +40,11 @@ export function tonoHex(tono: TonoPortada): string {
   return TONO_HEX[tono];
 }
 
+/** Color de la banda de productos de una temporada (para empatar ondas). */
+export function fondoTemporada(tono: TonoTemporada): string {
+  return BANDA_TEMPORADA[tono].fondo;
+}
+
 interface Props {
   id?: string;
   kicker: string;
