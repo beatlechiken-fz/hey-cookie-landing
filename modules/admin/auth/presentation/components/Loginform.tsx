@@ -56,6 +56,8 @@ export function LoginForm() {
         <source media="(min-width: 1024px)" srcSet="/img/splash-home.webp" />
         <img
           src="/img/splash-home-mobile.webp"
+          srcSet="/img/splash-home-mobile.webp.w960.webp 960w, /img/splash-home-mobile.webp 1672w"
+          sizes="100vw"
           alt=""
           className="h-full w-full scale-110 object-cover blur-[14px] saturate-[1.1]"
         />
@@ -66,7 +68,7 @@ export function LoginForm() {
       <div className="relative w-full max-w-[420px] rounded-[28px] border border-white/60 bg-white/75 p-8 shadow-[0_30px_80px_-20px_rgba(58,31,20,0.45)] backdrop-blur-xl sm:p-10">
         <div className="mb-8 flex flex-col items-center text-center">
           <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-[0_8px_24px_-8px_rgba(192,96,122,0.45)] ring-1 ring-hc-rose-soft">
-            <Image src={Images.logoShortOpacity} alt="Hey Cookie" width={52} height={52} priority />
+            <Image src={Images.logoShortOpacity} unoptimized alt="Hey Cookie" width={52} height={52} priority />
           </span>
           <h1 className="text-[22px] font-bold tracking-tight text-hc-ink">Hola de nuevo</h1>
           <p className="mt-1 text-[14px] text-hc-muted">Panel de administración · Hey Cookie</p>

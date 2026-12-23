@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -39,13 +39,11 @@ export default function PromoDuoBanner({ anterior, siguiente }: Props) {
       className="relative flex min-h-[75svh] items-end overflow-hidden bg-cafe-footer lg:items-center"
     >
       <div className="absolute inset-x-0 top-0 h-[50%] lg:h-full">
-        <Image
+        <ProductImage
           src="/img/promo-duo.webp"
           alt=""
           fill
-          // Ya viene ligera (~100 KB): sin pasar por el optimizador de Vercel,
-          // que responde 402 al agotarse su cuota mensual.
-          unoptimized
+          sizes="(max-width: 1024px) 150vw, 100vw"
           className="object-cover object-[8%_35%] lg:object-[0%_40%]"
         />
         {/* Celular: la foto se funde hacia abajo. Escritorio: penumbra desde la

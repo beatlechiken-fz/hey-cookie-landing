@@ -1,7 +1,7 @@
 "use client";
 // src/modules/admin/productos/presentation/components/ProductoCard.tsx
 
-import Image from "next/image";
+import ProductImage from "@/core/components/product-image/ProductImage";
 import IncluyeMas from "@/core/components/product-card/IncluyeMas";
 import {
   etiquetaTamanoPredeterminado,
@@ -70,10 +70,11 @@ export function ProductoCard({ producto, incluye = [], precioSugerido, precioFij
       >
         <div className="relative w-full aspect-[4/3] bg-hc-hover">
           {producto.imagenUrl ? (
-            <Image
+            <ProductImage
               src={producto.imagenUrl}
               alt={producto.nombre}
               fill
+              sizes="(max-width: 640px) 50vw, 320px"
               className={`object-cover ${producto.activo ? "" : "opacity-50 grayscale"}`}
             />
           ) : (

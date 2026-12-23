@@ -139,7 +139,7 @@ export function PanelShell({
         <div className={c("md:flex-col md:justify-center md:gap-3 md:px-0", "flex shrink-0 items-center gap-3 px-4 pb-4 pt-5")}>
           <Link href={homeHref} className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(58,31,20,0.10)] ring-1 ring-hc-side-line">
-              <Image src={Images.logoShortOpacity} alt="Hey Cookie" width={34} height={34} />
+              <Image src={Images.logoShortOpacity} unoptimized alt="Hey Cookie" width={34} height={34} />
             </span>
             <span className={c("md:hidden", "min-w-0 leading-tight")}>
               <span className="block truncate text-[15.5px] font-bold text-hc-ink">Hey Cookie</span>

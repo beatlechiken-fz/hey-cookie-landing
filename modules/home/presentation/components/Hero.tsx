@@ -14,7 +14,7 @@ export default function Hero() {
           <div className="relative w-[100px] h-[86px] ml-2 md:ml-8 md:-mt-1 overflow-visible">
             <Link href="/">
               <Image
-                src="/img/hey-cookie-logo-opacity.webp"
+                src="/img/hey-cookie-logo-opacity.webp" unoptimized
                 alt="Hey Cookie"
                 width={100}
                 height={100}

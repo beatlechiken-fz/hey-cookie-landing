@@ -14,7 +14,7 @@ export default function CustomPage() {
           <div className="relative w-[100px] h-[86px] ml-3 lg:ml-8 md:-mt-1 overflow-visible">
             <Link href="/es">
               <Image
-                src={Images.logoShortOpacity}
+                src={Images.logoShortOpacity} unoptimized
                 alt="Hey Cookie"
                 width={100}
                 height={100}

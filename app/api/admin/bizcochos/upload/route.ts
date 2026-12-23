@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getAdminSession } from "@/core/helpers/auth";
-import { getSupabaseAdmin } from "@/core/helpers/supabase";
+import { subirFoto } from "@/core/helpers/subirFoto";
 
 const BUCKET = "raws";
 const PREFIX = "bizcochos/";
@@ -39,40 +39,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getSupabaseAdmin();
-
     // Nombre único: prefix + timestamp + nombre original sanitizado
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
     const safeName = file.name
       .replace(/\.[^/.]+$/, "")
       .toLowerCase()
       .replace(/[^a-z0-9-]+/g, "-")
       .slice(0, 50);
-    const fileName = `${PREFIX}${Date.now()}-${safeName}.${ext}`;
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    const { error: uploadError } = await db.storage
-      .from(BUCKET)
-      .upload(fileName, buffer, {
-        contentType: file.type,
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      return NextResponse.json(
-        { error: `Error al subir imagen: ${uploadError.message}` },
-        { status: 500 },
-      );
-    }
-
-    const { data: publicUrlData } = db.storage
-      .from(BUCKET)
-      .getPublicUrl(fileName);
+    const fileName = `${PREFIX}${Date.now()}-${safeName}`;
+    const foto = await subirFoto(BUCKET, fileName, file);
 
     return NextResponse.json(
-      { url: publicUrlData.publicUrl, path: fileName },
+      { url: foto.url, path: foto.path },
       { status: 201 },
     );
   } catch (e: any) {

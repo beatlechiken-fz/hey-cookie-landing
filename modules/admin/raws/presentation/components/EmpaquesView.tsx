@@ -1,6 +1,7 @@
 "use client";
 // src/modules/admin/store/presentation/components/EmpaquesView.tsx
 
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEmpaques } from "../hooks/useEmpaques";
@@ -210,7 +211,9 @@ export function EmpaquesView() {
           >
             <div className="aspect-square bg-hc-hover overflow-hidden relative">
               {emp.imagenUrl ? (
-                <img
+                <ProductImage
+                  width={320}
+                  height={320}
                   src={emp.imagenUrl}
                   alt={emp.nombre}
                   className="w-full h-full object-cover"

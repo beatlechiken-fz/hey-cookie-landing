@@ -4,6 +4,7 @@
 // Paso previo a ProductoConfiguradorModal cuando se agrega un producto de
 // catálogo a una orden ya existente: elegir cuál producto configurar.
 
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { motion, AnimatePresence } from "framer-motion";
 import { useProductos } from "../hooks/useProductos";
 import type { Producto } from "../../domain/entities/Producto.entity";
@@ -89,7 +90,9 @@ export function ProductoPickerModal({ open, onClose, onSelect }: Props) {
                   >
                     {p.imagenUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <ProductImage
+                        width={40}
+                        height={40}
                         src={p.imagenUrl}
                         alt=""
                         className="w-10 h-10 rounded-lg object-cover shrink-0"

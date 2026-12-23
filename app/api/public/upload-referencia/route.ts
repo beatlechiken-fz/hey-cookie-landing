@@ -3,7 +3,7 @@
 // Valida tipo (solo imágenes) y tamaño (máx 5 MB).
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/core/helpers/supabase";
+import { subirFoto } from "@/core/helpers/subirFoto";
 
 const BUCKET = "referencias-pedidos";
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -37,20 +37,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-    const filename = `ref_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const db = getSupabaseAdmin();
-
-    const { error } = await db.storage.from(BUCKET).upload(filename, buffer, {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (error) throw new Error(error.message);
-
-    const { data } = db.storage.from(BUCKET).getPublicUrl(filename);
-    return NextResponse.json({ url: data.publicUrl });
+    const filename = `ref_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const foto = await subirFoto(BUCKET, filename, file);
+    return NextResponse.json({ url: foto.url });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }

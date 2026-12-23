@@ -1,6 +1,7 @@
 "use client";
 // src/modules/admin/raws/presentation/components/OrnamentosView.tsx
 
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useOrnamentos } from "../hooks/useOrnamentos";
@@ -131,7 +132,7 @@ export function OrnamentosView() {
             className="bg-white rounded-2xl border border-hc-line overflow-hidden shadow-sm group hover:border-hc-line-strong transition flex flex-col">
             <div className="aspect-square bg-hc-hover overflow-hidden relative">
               {orn.imagenUrl ? (
-                <img src={orn.imagenUrl} alt={orn.nombre} className="w-full h-full object-cover" />
+                <ProductImage width={320} height={320} src={orn.imagenUrl} alt={orn.nombre} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <svg viewBox="0 0 24 24" className="w-10 h-10 text-hc-line-strong" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

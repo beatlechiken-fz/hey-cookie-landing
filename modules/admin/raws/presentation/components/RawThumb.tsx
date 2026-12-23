@@ -1,5 +1,6 @@
 "use client";
 
+import ProductImage from "@/core/components/product-image/ProductImage";
 /**
  * Miniatura cuadrada para el inicio de cada fila de los listados de raws.
  * Si el elemento no tiene imagen muestra un placeholder del mismo tamaño para
@@ -21,8 +22,7 @@ export function RawThumb({
       className={`${box} shrink-0 rounded-xl overflow-hidden bg-hc-hover border border-hc-line flex items-center justify-center`}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- URLs de Supabase Storage, mismo patrón que Empaques/Ornamentos
-        <img src={src} alt={alt} loading="lazy" className="w-full h-full object-cover" />
+        <ProductImage src={src} alt={alt} width={48} height={48} className="w-full h-full object-cover" />
       ) : (
         <svg
           viewBox="0 0 24 24"

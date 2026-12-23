@@ -95,7 +95,7 @@ export default function MobileMenu({ onClose }: { onClose: () => void }) {
             {/* LOGO */}
             <div className="w-full h-[120px] flex justify-center relative">
               <Image
-                src="/img/hey-cookie-logo-opacity.webp"
+                src="/img/hey-cookie-logo-opacity.webp" unoptimized
                 alt="Hey Cookie"
                 width={112}
                 height={112}

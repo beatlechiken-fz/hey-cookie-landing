@@ -83,6 +83,8 @@ export default function HeroSplash() {
           <source media="(min-width: 1280px)" srcSet="/img/splash-home.webp" />
           <img
             src="/img/splash-home-mobile.webp"
+            srcSet="/img/splash-home-mobile.webp.w960.webp 960w, /img/splash-home-mobile.webp 1672w"
+            sizes="100vw"
             alt={t("imageAlt")}
             width={1672}
             height={940}

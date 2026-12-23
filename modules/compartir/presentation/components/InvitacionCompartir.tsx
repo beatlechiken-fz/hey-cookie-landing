@@ -1,5 +1,6 @@
 "use client";
 
+import ProductImage from "@/core/components/product-image/ProductImage";
 import { useState } from "react";
 import Image from "next/image";
 import Icons from "@/core/assets/Icons";
@@ -70,12 +71,12 @@ export function InvitacionCompartir({ token, invitacion }: Props) {
 
       {invitacion.imagenUrl && (
         <div className="relative mt-6 mx-auto w-full max-w-sm aspect-[4/3] overflow-hidden rounded-2xl">
-          <Image
+          <ProductImage
             src={invitacion.imagenUrl}
             alt={invitacion.productoNombre ?? "Referencia"}
             fill
             className="object-cover"
-            unoptimized
+            sizes="(max-width: 640px) 100vw, 384px"
           />
         </div>
       )}

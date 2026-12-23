@@ -43,7 +43,7 @@ export default async function NavidadPage() {
           <div className="relative w-[100px] h-[86px] ml-3 lg:ml-8 md:-mt-1 overflow-visible">
             <Link href="/">
               <Image
-                src={Images.logoShortOpacity}
+                src={Images.logoShortOpacity} unoptimized
                 alt="Hey Cookie"
                 width={100}
                 height={100}
