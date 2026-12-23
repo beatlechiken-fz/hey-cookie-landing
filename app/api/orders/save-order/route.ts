@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 
-import clientPromise from "@/core/helpers/mongodb";
+import { getMongoClient } from "@/core/helpers/mongodb";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    const client = await clientPromise;
+    const client = await getMongoClient();
     const db = client.db("hey_cookie");
     const collection = db.collection("orders");
     // Obtener IP

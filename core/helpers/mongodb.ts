@@ -1,41 +1,30 @@
 import { MongoClient, ServerApiVersion } from "mongodb";
 
-const uri = process.env.MONGODB_URI;
-
-if (!uri) {
-  throw new Error("❌ MONGODB_URI no está definida en el archivo .env");
-}
-
-let client: MongoClient;
-let clientPromise: Promise<MongoClient>;
-
 declare global {
-  // Para evitar múltiples conexiones en modo dev
+  // Una sola conexión por proceso (también con recarga en caliente en dev)
   var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-const options = {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: true,
-    deprecationErrors: true,
-  },
-};
+/**
+ * Conexión a MongoDB, abierta hasta que alguien la pide. No conectar al importar:
+ * el build importa las rutas y, si MongoDB no responde, tumbaría el despliegue.
+ */
+export function getMongoClient(): Promise<MongoClient> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) return Promise.reject(new Error("MONGODB_URI no está definida"));
 
-if (!global._mongoClientPromise) {
-  client = new MongoClient(uri, options);
-  global._mongoClientPromise = client
+  global._mongoClientPromise ??= new MongoClient(uri, {
+    serverApi: {
+      version: ServerApiVersion.v1,
+      strict: true,
+      deprecationErrors: true,
+    },
+  })
     .connect()
-    .then((c) => {
-      console.log("✅ MongoDB conectado correctamente.");
-      return c;
-    })
     .catch((err) => {
-      console.error("❌ Error al conectar a MongoDB:", err);
+      // Sin esto, un fallo pasajero dejaría la conexión rota para siempre.
+      global._mongoClientPromise = undefined;
       throw err;
     });
+  return global._mongoClientPromise;
 }
-
-clientPromise = global._mongoClientPromise;
-
-export default clientPromise;

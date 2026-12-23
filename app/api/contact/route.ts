@@ -1,4 +1,4 @@
-import clientPromise from "@/core/helpers/mongodb";
+import { getMongoClient } from "@/core/helpers/mongodb";
 import { NextResponse } from "next/server";
 
 const LIMIT_MINUTES = 15;
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    const client = await clientPromise;
+    const client = await getMongoClient();
     const db = client.db("hey_cookie");
     const collection = db.collection("evaluations");
 
