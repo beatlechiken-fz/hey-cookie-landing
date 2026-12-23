@@ -58,7 +58,7 @@ export default function PromoBanner({
     >
       <div className={`absolute inset-x-0 top-1 h-[50%] lg:bottom-1 lg:h-auto ${l.foto}`}>
         <ProductImage src={imagen} alt="" fill priority={prioridad} sizes="(max-width: 1024px) 150vw, 100vw" className={`object-cover ${encuadre}`} />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(38,17,2,0.1)_35%,#261102_100%)] lg:hidden" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(38,17,2,0.1)_35%,#261102_97%)] lg:hidden" />
         <div aria-hidden="true" className={`absolute inset-0 hidden lg:block ${l.penumbra}`} />
       </div>
 
